@@ -105,12 +105,12 @@ export class Showroom {
     ];
     if (entrance)
       textures.push(
-        load("/concepts/adriatic-villa.webp", (tex) => {
+        load("/showroom/villa-hd.webp", (tex) => {
           const plate = new T.Mesh(
-            new T.PlaneGeometry(48, 32),
+            new T.PlaneGeometry(1.5, 1),
             new T.MeshBasicMaterial({ map: tex, toneMapped: false }),
           );
-          plate.position.set(-12, 5.4, -14);
+          plate.name = "villa";
           this.architecture.add(plate);
         }),
       );
@@ -206,17 +206,24 @@ export class Showroom {
       forward = T.MathUtils.smoothstep(progress, 0.1, 1);
     this.gate.open(t);
     const portrait = this.camera.aspect < 1.1;
-    this.camera.fov = portrait ? 43 : 37;
+    this.camera.fov = 46;
+    const startDistance = Math.max(6.6, 5.7 / (2 * Math.tan(rad(23)) * this.camera.aspect));
     this.camera.position.set(
-      mix(portrait ? 1.52 : 1.75, 0.15, forward),
-      mix(1.34, 1.52, forward),
-      mix(portrait ? 4.05 : 3.72, -1.15, forward),
+      mix(portrait ? 0.2 : 0.65, 0.15, forward),
+      mix(1.8, 1.52, forward),
+      mix(startDistance, -1.15, forward),
     );
     this.camera.lookAt(
       mix(0.05, 0, forward),
-      mix(1.02, 1.32, forward),
+      mix(1.8 + startDistance * 0.08, 1.32, forward),
       mix(0, -6, forward),
     );
+    const villa = this.architecture.getObjectByName("villa");
+    if (villa) {
+      const height = 2 * (startDistance + 14) * Math.tan(rad(23));
+      villa.scale.setScalar(height * Math.max(1, this.camera.aspect / 1.5) * 1.08);
+      villa.position.set(-0.6, 2 + (startDistance + 14) * 0.08, -14);
+    }
     this.camera.updateProjectionMatrix();
     this.renderer.render(this.scene, this.camera);
   }

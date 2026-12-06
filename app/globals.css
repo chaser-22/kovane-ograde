@@ -353,3 +353,7 @@ legend, .dimension > span:first-child { font-size: .82rem; font-weight: 800; mar
 .salon-action {background:#f5f2eb;color:#252920;margin-top:.85rem}
 .salon-opening figcaption {position:absolute;z-index:1;bottom:2%;left:5vw;right:5vw;color:white}
 @media(prefers-reduced-motion:reduce){.salon-journey{height:auto}.salon-opening figcaption span:last-child{display:none}}
+.salon-copy{top:clamp(78px,11svh,118px);bottom:auto;left:5%;right:5%;max-width:none;text-align:center;padding:0}
+.salon-copy>.eyebrow{justify-content:center}
+.salon-copy h1{font-size:clamp(2.65rem,5.4vw,6.1rem);text-wrap:balance}
+.salon-opening figure::after{background:linear-gradient(to bottom,#0c100ec9,#10140e88 27%,transparent 55%,transparent 86%,#141611ad)}
