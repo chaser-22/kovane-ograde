@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { defaultDesign, styles } from "../lib/catalog";
 import { GateDrawing } from "./GateDrawing";
 
@@ -23,7 +24,7 @@ export function Collection() {
         {styles.map((style, index) => <article key={style.id}>
           <div className={`collection-scene scene-${style.id}`}>
             <div className="scene-wall" />
-            <GateDrawing design={{ ...defaultDesign, style: style.id, finish: style.id === "privacy" ? "bronze" : "black" }} />
+            <GateDrawing design={{ ...defaultDesign, style: style.id, ornament: style.id === "classic", finish: style.id === "privacy" ? "bronze" : "black" }} />
             <small>Konceptualni prikaz</small>
           </div>
           <div className="collection-caption">
@@ -37,19 +38,35 @@ export function Collection() {
   </section>;
 }
 
+export function PropertyTour() {
+  return <section id="iza-kapije" className="property-tour" aria-labelledby="property-tour-title">
+    <Image src="/concepts/villa-railings.webp" alt="Balkonska i dvorišna ograda od tamnog metala uz kamenu vilu"
+      width={1400} height={933} sizes="100vw" />
+    <div className="shell property-tour-copy">
+      <p className="eyebrow"><span /> Iza kapije</p>
+      <h2 id="property-tour-title">Ulaz je<br /><em>tek početak.</em></h2>
+      <p>Isti ritam metalnih profila povezuje kapiju, dvorišnu ogradu i balkon.</p>
+    </div>
+    <p className="property-tour-note">Konceptualni prikaz</p>
+  </section>;
+}
+
 export function Craftsmanship() {
   return <section id="izrada" className="craft section">
     <div className="shell craft-grid">
-      <figure className="craft-sheet">
-        <div className="sheet-heading"><span>Studija detalja</span><span>SKICA / 01</span></div>
-        <GateDrawing design={{ style: "classic", finish: "bronze", width: 300, height: 190 }} dimensions />
-        <figcaption>Konceptualni crtež · kovani ornament</figcaption>
+      <figure className="workshop-image">
+        <Image src="/concepts/workshop.webp" alt="Varnice pri obradi čeličnog ornamenta na radnom stolu"
+          width={1200} height={675} sizes="(max-width: 700px) 100vw, 55vw" />
+        <figcaption>Ilustracija obrade čelika</figcaption>
       </figure>
       <div>
-        <p className="eyebrow"><span /> Izrada</p>
+        <p className="eyebrow"><span /> Radionica</p>
         <h2>Od skice<br /><em>do čelika.</em></h2>
-        <p>Prvo se određuje odnos kapije, zida i prilaza. Zatim se crtež razrađuje kroz podjelu krila, ritam profila i završnu obradu.</p>
-        <p>U studiju možete istražiti kako svaka od tih odluka mijenja izgled ulaza.</p>
+        <ol className="craft-steps">
+          <li><strong>Mjera i skica</strong><span>Proporcije kapije polaze od širine prilaza, visine zida i načina otvaranja.</span></li>
+          <li><strong>Oblikovanje čelika</strong><span>Profili i ornamenti formiraju se, povezuju i obrađuju kako bi spojevi pratili ritam crteža.</span></li>
+          <li><strong>Završna obrada</strong><span>Površina i ton određuju kako metal izgleda uz kamen, drvo i fasadu.</span></li>
+        </ol>
         <a className="text-link" href="#studio">Isprobajte studio <span aria-hidden="true" className="arrow-diagonal" /></a>
       </div>
     </div>

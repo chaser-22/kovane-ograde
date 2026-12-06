@@ -1,5 +1,5 @@
 import { CinematicHero, Header } from "../components/Entrance";
-import { Collection, Craftsmanship, Footer } from "../components/Portfolio";
+import { Collection, Craftsmanship, Footer, PropertyTour } from "../components/Portfolio";
 import { StudioAndInquiry } from "../components/Studio";
 
 export default function Home() {
@@ -8,6 +8,7 @@ export default function Home() {
     <Header />
     <main id="sadrzaj">
       <CinematicHero />
+      <PropertyTour />
       <Collection />
       <Craftsmanship />
       <StudioAndInquiry />

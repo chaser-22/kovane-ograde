@@ -40,11 +40,12 @@ export function CinematicHero() {
   useEffect(() => {
     const element = stage.current;
     if (!element) return;
+    const journey = element;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
     function draw() {
       frame = 0;
-      const progress = reduced.matches ? 0 : Math.max(0, Math.min(1, window.scrollY / 420));
+      const progress = reduced.matches ? 0 : Math.max(0, Math.min(1, -journey.getBoundingClientRect().top / Math.max(1, journey.offsetHeight - (journey.firstElementChild?.clientHeight ?? 0))));
       element?.style.setProperty("--gate-open", String(progress));
     }
     function update() {
@@ -60,7 +61,7 @@ export function CinematicHero() {
     };
   }, []);
 
-  return <section className="hero" ref={stage} aria-labelledby="hero-title">
+  return <section className="hero-journey" ref={stage} aria-labelledby="hero-title"><div className="hero">
     <div className="hero-scene" aria-hidden="true">
       <svg className="villa-fallback" viewBox="0 0 1000 650" preserveAspectRatio="xMidYMid slice">
         <defs>
@@ -83,14 +84,14 @@ export function CinematicHero() {
       <GateDrawing design={{ style: "classic", finish: "black", width: 390, height: 220 }} opening />
     </div>
     <div className="shell hero-content">
-      <p className="eyebrow"><span /> Arhitektonska bravarija · Crna Gora</p>
-      <h1 id="hero-title">Više od ograde.<br /><em>Potpis vašeg doma.</em></h1>
-      <p>Prvi utisak počinje na kapiji.</p>
+      <p className="eyebrow"><span /> Kovane Ograde · Montenegro</p>
+      <h1 id="hero-title">Prvi utisak počinje<br /><em>na kapiji.</em></h1>
+      <p>Jedinstvene ograde i kapije, izrađene po vašoj mjeri.</p>
       <div className="hero-actions">
         <a className="button button-bronze" href="#studio">Dizajnirajte svoju kapiju <span aria-hidden="true" className="arrow-diagonal" /></a>
-        <a className="text-link" href="#radovi">Istražite radove <span aria-hidden="true">↓</span></a>
+        <a className="text-link" href="#radovi">Naši radovi <span aria-hidden="true">↓</span></a>
       </div>
     </div>
-    <div className="shell hero-bottom"><a href="#radovi"><span aria-hidden="true">↓</span> Pomjerite za otvaranje</a><span>Konceptualni prikaz</span></div>
-  </section>;
+    <div className="shell hero-bottom"><a href="#iza-kapije"><span aria-hidden="true">↓</span> Pomjerite za otvaranje</a><span>Konceptualni prikaz</span></div>
+  </div></section>;
 }
