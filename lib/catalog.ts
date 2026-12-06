@@ -23,14 +23,17 @@ export const mechanisms = [
 
 export type GateStyle = (typeof styles)[number]["id"];
 export type Finish = (typeof finishes)[number]["id"];
-export type GateDesign = {
-  style: GateStyle;
+export const postCaps = { flat: "Ravna", pyramid: "Piramida", sphere: "Kugla" } as const;
+export type Panel = { style: GateStyle; ornament?: boolean; motif?: "scroll" | "diamond" };
+
+export type GateDesign = Panel & {
   finish: Finish;
   width: number;
   height: number;
   product?: (typeof products)[number]["id"];
   mechanism?: (typeof mechanisms)[number]["id"];
-  ornament?: boolean;
+  cap?: keyof typeof postCaps;
+  panels?: Panel[];
 };
 
 export const defaultDesign: GateDesign = {
@@ -38,13 +41,25 @@ export const defaultDesign: GateDesign = {
   product: "gate", mechanism: "swing", ornament: false,
 };
 
-export function describeGate({ style, finish, width, height, product, mechanism, ornament }: GateDesign) {
+export function panelDescription(panel: Panel) {
+  const name = styles.find((item) => item.id === panel.style)?.name;
+  if (!panel.ornament) return name;
+  return `${name}, ${panel.motif === "diamond" ? "romb" : "voluta"}`;
+}
+
+export function fencePanels(design: GateDesign): Panel[] {
+  return design.panels?.length ? design.panels : [{ style: design.style, ornament: design.ornament, motif: design.motif }];
+}
+
+export function describeGate(design: GateDesign) {
+  const fence = design.product === "fence";
+  const panels = fencePanels(design);
   return [
-    product === "fence" ? "Ograda" : "Kapija",
-    styles.find((item) => item.id === style)?.name,
-    finishes.find((item) => item.id === finish)?.name,
-    `${width} × ${height} cm`,
-    product === "gate" ? mechanisms.find((item) => item.id === mechanism)?.name : undefined,
-    ornament ? "Sa ornamentom" : undefined,
+    fence ? "Ograda" : "Kapija",
+    fence ? panels.map((p, i) => `Polje ${i + 1}: ${panelDescription(p)}`).join(" / ") : panelDescription(design),
+    finishes.find((item) => item.id === design.finish)?.name,
+    `${design.width * (fence ? panels.length : 1)} × ${design.height} cm`,
+    !fence ? mechanisms.find((item) => item.id === (design.mechanism ?? "swing"))?.name : undefined,
+    `Kapa stuba: ${postCaps[design.cap ?? "pyramid"]}`,
   ].filter(Boolean).join(" · ");
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { GateDrawing } from "./GateDrawing";
+import { buildModel, paintModel } from "../lib/iron-model";
 import { Brand } from "./Portfolio";
 
 export function Header() {
@@ -36,25 +37,51 @@ export function Header() {
 
 export function CinematicHero() {
   const stage = useRef<HTMLElement>(null);
+  const gate = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    const element = stage.current;
-    if (!element) return;
-    const journey = element;
+    const journey = stage.current;
+    const canvas = gate.current;
+    if (!journey || !canvas) return;
+    const context = canvas.getContext("2d");
+    if (!context) return;
+    const model = buildModel({ style: "classic", product: "gate", mechanism: "swing", finish: "black",
+      ornament: true, cap: "sphere", width: 390, height: 190 });
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
-    function draw() {
+    let lastProgress = -1;
+    const draw = () => {
       frame = 0;
-      const progress = reduced.matches ? 0 : Math.max(0, Math.min(1, -journey.getBoundingClientRect().top / Math.max(1, journey.offsetHeight - (journey.firstElementChild?.clientHeight ?? 0))));
-      element?.style.setProperty("--gate-open", String(progress));
-    }
+      const travel = Math.max(1, journey.offsetHeight - (journey.firstElementChild?.clientHeight ?? 0));
+      const progress = reduced.matches ? 0 : Math.max(0, Math.min(1, -journey.getBoundingClientRect().top / travel));
+      const { width, height } = canvas.getBoundingClientRect();
+      if (!width || !height) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.round(width * dpr), h = Math.round(height * dpr);
+      if (canvas.width === w && canvas.height === h && progress === lastProgress) return;
+      lastProgress = progress;
+      journey.style.setProperty("--gate-open", String(progress));
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+      context.clearRect(0, 0, width, height);
+      const swing = Math.min(1, progress / .78);
+      const advance = Math.max(0,(progress-.12)/.88);
+      paintModel(context, model, { yaw: -4 + advance*4, pitch: 2, open: swing*swing*(3-2*swing),
+        frame: width < 701 ? { x:.69, y:.79, scale:1.35 } : { x:.69, y:.69, scale:.84 },
+        advance: advance*advance }, width, height);
+      canvas.dataset.ready = "true";
+    };
     function update() {
       if (!frame) frame = requestAnimationFrame(draw);
     }
+    const observer = new ResizeObserver(update);
+    observer.observe(journey);
+    observer.observe(canvas);
     draw();
     window.addEventListener("scroll", update, { passive: true });
     reduced.addEventListener("change", update);
     return () => {
+      observer.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", update);
       reduced.removeEventListener("change", update);
@@ -81,7 +108,8 @@ export function CinematicHero() {
       <div className="hero-photo" />
     </div>
     <div className="hero-gate" aria-hidden="true">
-      <GateDrawing design={{ style: "classic", finish: "black", width: 390, height: 220 }} opening />
+      <canvas ref={gate} className="entrance-model" />
+      <GateDrawing design={{ style: "classic", finish: "black", width: 390, height: 190 }} />
     </div>
     <div className="shell hero-content">
       <p className="eyebrow"><span /> Kovane Ograde · Montenegro</p>
