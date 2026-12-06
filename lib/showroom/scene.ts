@@ -52,7 +52,7 @@ export class Showroom {
     pmrem.dispose();
     environment.dispose();
     this.scene.environment = this.environment.texture;
-    this.scene.environmentIntensity = 1.05;
+    this.scene.environmentIntensity = entrance ? 1.05 : 0.78;
     this.sun.position.set(-4.3, 4.6, 4.1);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(1024, 1024);
@@ -62,7 +62,7 @@ export class Showroom {
     this.scene.add(
       this.sun,
       this.sun.target,
-      new T.HemisphereLight("#fff6e6", "#85715b", 1.25),
+      new T.HemisphereLight("#fff6e6", "#85715b", entrance ? 1.25 : 0.62),
     );
     this.stone = new T.MeshStandardMaterial({
       color: "#c8bfaa",
@@ -196,7 +196,7 @@ export class Showroom {
       photo || this.entrance ? 0 : 1,
     );
     this.scene.fog =
-      photo || this.entrance ? null : new T.Fog(0xd9d3c5, 40, 85);
+      photo || this.entrance ? null : new T.Fog(0xd9d3c5, Math.max(12,(this.gate?.width ?? 4)*3), 55);
   }
   drawEntrance(w: number, h: number, progress: number) {
     if (!this.gate) return;

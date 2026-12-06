@@ -96,17 +96,19 @@ function panelSolids(panel: Panel, left: number, right: number, height: number, 
     solids.push(rail(x, top(x), next, top(next), 4, 5));
   }
   if (panel.style === "privacy") {
-    const rows = Math.max(4, Math.round(height / 13));
+    const rows = Math.max(5, Math.round(height / 10.2));
     const step = (height - 23) / rows;
     for (let i = 0; i < rows; i++)
-      solids.push(box(left + 3.5, 11 + i * step, width - 7, step - 1.6, 3, -0.4));
+      solids.push(box(left + 3.5, 11 + i * step, width - 7, Math.min(step-.3,(panel.members?.[`privacy-${i+1}`]?.thickness ?? (step-1.6)*10)/10), 3, -0.4));
   } else {
-    const bars = Math.max(3, Math.round(width / (curved ? 13 : 10)));
+    const bars = Math.max(3, Math.round(width / (curved ? 12.7 : 8.9)));
     for (let i = 1; i < bars; i++) {
       const x = left + (width * i) / bars;
-      const breadth = curved ? 2 : 3.2;
+      const member = panel.members?.[`${panel.style}-${i}`];
+      const breadth = (member?.thickness ?? (curved ? 17 : 26)) / 10;
+      if(member?.collar ?? curved) for(const level of [.22,.69]) solids.push(box(x-breadth*.7,height*level,breadth*1.4,3.2,3.6,0,true));
       solids.push(box(x - breadth / 2, 10, breadth, top(x) - 10, curved ? 2.4 : 5));
-      if (curved)
+      if (member?.tip ?? curved)
         solids.push(
           turned(
             x,
@@ -123,13 +125,15 @@ function panelSolids(panel: Panel, left: number, right: number, height: number, 
     }
     solids.push(box(left, bottom + 10, width, 2.4, 3.5, 1.3));
   }
-  if (panel.ornament) {
-    const repeats = Math.max(1, Math.round(width / 57));
+  if (panel.ornament || panel.ornaments) {
+    const repeats = Math.max(1, Math.round(width / 46));
     const radius = Math.min(14, height * 0.11, (width / repeats) * 0.24);
     for (let n = 0; n < repeats; n++) {
       const x = left + (width * (n + 0.5)) / repeats;
       const y = height * 0.5;
-      if (panel.motif === "diamond") {
+      const motif = panel.ornaments?.[n+1] ?? (panel.ornament ? panel.motif ?? "scroll" : "none");
+      if(motif === "none") continue;
+      if (motif === "diamond") {
         const path = [
           [x, y + radius * 1.5],
           [x + radius, y],

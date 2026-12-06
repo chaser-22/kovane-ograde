@@ -322,22 +322,25 @@ function leaf(
   if (panel.style === "privacy") {
     const rows = Math.max(5, Math.round(h / 0.102)),
       step = (edge(0) - bottom - 0.075) / rows;
-    for (let i = 0; i < rows; i++)
+    for (let i = 0; i < rows; i++) {
+      const thickness = panel.members?.[`privacy-${i + 1}`]?.thickness;
       f.bar(
         0,
         bottom + 0.05 + step * (i + 0.5),
         -0.002,
         w - 0.058,
-        step - 0.012,
+        thickness ? Math.min(step - 0.003, thickness / 1000) : step - 0.012,
         0.028,
       );
+    }
   } else {
     const count = Math.max(3, Math.round(w / (curved ? 0.127 : 0.089)));
     for (let i = 1; i < count; i++) {
       const u = i / count,
         x = x0 + w * u,
         top = edge(u);
-      const thick = curved ? 0.017 : 0.026;
+      const member = panel.members?.[`${panel.style}-${i}`];
+      const thick = (member?.thickness ?? (curved ? 17 : 26)) / 1000;
       f.bar(
         x,
         (top + bottom) / 2,
@@ -346,7 +349,7 @@ function leaf(
         top - bottom,
         curved ? 0.024 : 0.048,
       );
-      if (curved) {
+      if (member?.tip ?? curved) {
         f.turned(
           x,
           top + 0.018,
@@ -363,6 +366,8 @@ function leaf(
           m.iron,
           6,
         );
+      }
+      if (member?.collar ?? curved) {
         for (const y of [h * 0.22, h * 0.69]) {
           f.turned(
             x,
@@ -384,17 +389,20 @@ function leaf(
     }
     f.bar(0, h * 0.205, 0.009, w - 0.035, 0.022, 0.035);
   }
-  if (panel.ornament) {
+  if (panel.ornament || panel.ornaments) {
     const count = Math.max(1, Math.round(w / 0.46)),
       r = Math.min((w / count) * 0.22, h * 0.091);
-    for (let i = 0; i < count; i++)
+    for (let i = 0; i < count; i++) {
+      const motif = panel.ornaments?.[i+1] ?? (panel.ornament ? panel.motif ?? "scroll" : "none");
+      if (motif === "none") continue;
       ornament(
         f,
-        panel.motif ?? "scroll",
+        motif,
         x0 + ((i + 0.5) * w) / count,
         h * 0.51,
         r,
       );
+    }
   }
   if (hardware) {
     const x = x0 + 0.072,

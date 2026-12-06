@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useMemo, useRef, useState, type FormEvent } from "react";
-import { defaultDesign, describeGate, fencePanels, finishes, mechanisms, postCaps, products, styles, type GateDesign, type Panel } from "../lib/catalog";
+import { defaultDesign, describeGate, fencePanels, finishes, mechanisms, postCaps, products, styles, type GateDesign, type Panel, type Member, type Motif } from "../lib/catalog";
 import { instagram } from "./Portfolio";
 import { PropertyPreview } from "./PropertyPreview";
 import { previewPng, type PropertyPhoto } from "../lib/property-photo";
@@ -46,6 +46,19 @@ export function GateStudio({ onQuote }: { onQuote: (selection: QuoteSelection) =
   const panels = fencePanels(design);
   const panel = fence ? panels[selected] : design;
 
+  const [memberIndex,setMemberIndex] = useState(1);
+  const [ornamentIndex,setOrnamentIndex] = useState(0);
+  const ornamentCount = Math.max(1, Math.round((design.width-13)/46));
+  const slot = fence ? Math.min(ornamentIndex,ornamentCount) : 0;
+  const privacy = panel.style === "privacy";
+  const memberCount = privacy ? Math.max(5,Math.round(design.height/10.2)) : Math.max(2,Math.round((design.width-13)/(panel.style==="classic"?12.7:8.9))-1);
+  const number = Math.min(memberIndex,memberCount);
+  const memberKey = `${panel.style}-${number}`;
+  const member = panel.members?.[memberKey] ?? {};
+  function editMember(change:Member) {
+    editPanel({members:{...panel.members,[memberKey]:{...member,...change}}});
+  }
+
   function editPanel(changes: Partial<Panel>) {
     if (fence) {
       setDesign({ ...design, panels: panels.map((item, index) => index === selected ? { ...item, ...changes } : item) });
@@ -85,11 +98,11 @@ export function GateStudio({ onQuote }: { onQuote: (selection: QuoteSelection) =
             }} design={design} capture={capture} model={model} view={view} changeView={setView} photo={mode === "Fotografija" ? photo : null}
               placement={placement} changePlacement={setPlacement} description={describeGate(design)} />
             <div className="model-caption">
-              <span>{mode === "Fotografija" && photo ? "Povucite model za pomjeranje" : fence ? "Izaberite polje klikom ili povucite za rotaciju" : "Povucite model za rotaciju"}</span>
+              <span>{mode === "Fotografija" && photo ? "Izaberite alat i povucite po fotografiji" : fence ? "Izaberite polje klikom ili povucite za rotaciju" : "Povucite model za rotaciju"}</span>
               <button type="button" className="plain-button" onClick={() => setView(defaultView)}>Početni pogled</button>
             </div>
           </div>
-          <div className="camera-controls">
+          <details className="view-settings"><summary>Podešavanje pogleda</summary><div className="camera-controls">
             {mode !== "Fotografija" && <><button type="button" className="plain-button" aria-pressed={!!view.detail} onClick={()=>setView({...view, detail:!view.detail})}>Detalj spoja</button>
             <label>Uvećanje<input aria-label="Uvećanje" type="range" min=".65" max="2.8" step=".05" value={view.zoom ?? 1} onChange={e=>setView({...view,zoom:e.currentTarget.valueAsNumber})}/></label></>}
 
@@ -106,7 +119,7 @@ export function GateStudio({ onQuote }: { onQuote: (selection: QuoteSelection) =
                 onChange={e => setView({ ...view, open:e.currentTarget.valueAsNumber / 100 })} />
             </label>}
           </div>
-          <p>Konceptualni prikaz. Tehnički nacrt i cijena izrađuju se posebno.</p>
+          </details><p>Konceptualni prikaz. Tehnički nacrt i cijena izrađuju se posebno.</p>
         </div>
         <div className="studio-controls">
           <div className="studio-modes" role="group" aria-label="Uređivanje modela">
@@ -173,6 +186,11 @@ export function GateStudio({ onQuote }: { onQuote: (selection: QuoteSelection) =
           <button type="button" className="button button-dark" onClick={() => setMode("Elementi")}>Odaberite elemente <span className="arrow-diagonal" aria-hidden="true" /></button>
           </>}
           {mode === "Elementi" && <>
+            {fence && <fieldset className="member-editor"><legend>{privacy ? "Pojedinačne lamele" : "Pojedinačne šipke"}</legend>
+              <label>Element u polju <select value={number} onChange={e=>setMemberIndex(Number(e.target.value))}>{Array.from({length:memberCount},(_,i)=><option key={i} value={i+1}>{privacy?"Lamela":"Šipka"} {i+1}</option>)}</select></label>
+              <label>{privacy?"Visina lamele":"Širina profila"} <select value={member.thickness ?? ""} onChange={e=>editMember({thickness:e.target.value ? Number(e.target.value) : undefined})}><option value="">Standardna</option>{(privacy?[35,50,65,75]:[14,17,22,26,32]).map(mm=><option key={mm} value={mm}>{mm} mm</option>)}</select></label>
+              {!privacy && <div>{(["tip","collar"] as const).map(key=><label key={key}><input type="checkbox" checked={member[key] ?? (panel.style==="classic")} onChange={e=>editMember({[key]:e.target.checked})}/>{key==="tip"?"Kovani šiljak":"Bronzani prstenovi"}</label>)}</div>}
+            </fieldset>}
             <fieldset><legend>Kapa stubova</legend>
               <div className="element-options">
                 {(Object.keys(postCaps) as Array<keyof typeof postCaps>).map(cap => <button type="button" key={cap}
@@ -181,10 +199,11 @@ export function GateStudio({ onQuote }: { onQuote: (selection: QuoteSelection) =
               </div>
             </fieldset>
             <fieldset><legend>{fence ? `Ornament · polje ${selected + 1}` : "Ornament krila"}</legend>
+              {fence && <label className="ornament-position">Položaj ukrasa <select value={slot} onChange={e=>setOrnamentIndex(Number(e.target.value))}><option value={0}>Svi ukrasi u polju</option>{Array.from({length:ornamentCount},(_,i)=><option key={i} value={i+1}>Ukras {i+1}</option>)}</select></label>}
               <div className="element-options">
                 {(["none","scroll","diamond"] as const).map(motif => <button key={motif} type="button"
-                  aria-pressed={(!panel.ornament ? "none" : panel.motif ?? "scroll") === motif}
-                  onClick={() => editPanel({ ornament: motif !== "none", motif: motif === "diamond" ? "diamond" : "scroll" })}>
+                  aria-pressed={((slot ? panel.ornaments?.[slot] : undefined) ?? (!panel.ornament ? "none" : panel.motif ?? "scroll")) === motif}
+                  onClick={() => slot ? editPanel({ ornaments:{...panel.ornaments,[slot]:motif as Motif} }) : editPanel({ ornaments:undefined, ornament: motif !== "none", motif: motif === "diamond" ? "diamond" : "scroll" })}>
                   <ElementIcon kind={motif} />{{none:"Bez ukrasa",scroll:"Voluta",diamond:"Romb"}[motif]}</button>)}
               </div>
             </fieldset>

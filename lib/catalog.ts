@@ -24,7 +24,9 @@ export const mechanisms = [
 export type GateStyle = (typeof styles)[number]["id"];
 export type Finish = (typeof finishes)[number]["id"];
 export const postCaps = { flat: "Ravna", pyramid: "Piramida", sphere: "Kugla" } as const;
-export type Panel = { style: GateStyle; ornament?: boolean; motif?: "scroll" | "diamond" };
+export type Member = { thickness?: number; tip?: boolean; collar?: boolean };
+export type Motif = "scroll" | "diamond" | "none";
+export type Panel = { ornaments?: Record<number, Motif>; members?: Record<string, Member>; style: GateStyle; ornament?: boolean; motif?: "scroll" | "diamond" };
 
 export type GateDesign = Panel & {
   finish: Finish;
@@ -43,12 +45,16 @@ export const defaultDesign: GateDesign = {
 
 export function panelDescription(panel: Panel) {
   const name = styles.find((item) => item.id === panel.style)?.name;
-  if (!panel.ornament) return name;
-  return `${name}, ${panel.motif === "diamond" ? "romb" : "voluta"}`;
+  const details = Object.entries(panel.members ?? {}).filter(([key]) => key.startsWith(panel.style + "-")).map(([key, member]) => {
+    const edits = [member.thickness && `${member.thickness} mm`, member.tip === undefined ? "" : member.tip ? "sa šiljkom" : "bez šiljka", member.collar === undefined ? "" : member.collar ? "sa prstenom" : "bez prstena"].filter(Boolean);
+    return `${panel.style === "privacy" ? "Lamela" : "Šipka"} ${key.split("-")[1]} (${edits.join(", ")})`;
+  });
+  return [name, panel.ornament && (panel.motif === "diamond" ? "romb" : "voluta"), ...details, ...Object.entries(panel.ornaments ?? {}).map(([n,m])=>`Ukras ${n}: ${m === "none" ? "bez ukrasa" : m === "scroll" ? "voluta" : "romb"}`)].filter(Boolean).join(", ");
+
 }
 
 export function fencePanels(design: GateDesign): Panel[] {
-  return design.panels?.length ? design.panels : [{ style: design.style, ornament: design.ornament, motif: design.motif }];
+  return design.panels?.length ? design.panels : [{ style: design.style, ornament: design.ornament, motif: design.motif, members:design.members }];
 }
 
 export function describeGate(design: GateDesign) {

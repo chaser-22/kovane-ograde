@@ -52,6 +52,7 @@ export function ModelViewport({
   changePlacement: (value: Placement) => void;
   description: string;
 }) {
+  const [photoTool,setPhotoTool] = useState<"move" | "scale" | "rotate">("move");
   const canvas = useRef<HTMLCanvasElement>(null);
   const drag = useRef<{
     id: number;
@@ -176,6 +177,14 @@ export function ModelViewport({
     const { width, height } = event.currentTarget.getBoundingClientRect();
     if (photo) {
       const scale = fitPhoto(photo, width, height);
+      if (photoTool === "scale") {
+        changePlacement({...start.placement,size:Math.round(clamp(start.placement.size * Math.exp((dx-dy)*2/width),10,150))});
+        return;
+      }
+      if (photoTool === "rotate") {
+        changePlacement({...start.placement,tilt:Math.round(clamp(start.placement.tilt + dx*70/width,-25,25))});
+        return;
+      }
       changePlacement({
         ...start.placement,
         x: clamp(
@@ -201,6 +210,7 @@ export function ModelViewport({
   }
 
   return (
+    <div className="viewer-surface">
     <canvas
       className={`model-canvas${photo ? " with-photo" : ""}`}
       ref={canvas}
@@ -250,5 +260,7 @@ export function ModelViewport({
         drag.current = null;
       }}
     />
+    {photo && <div className="placement-toolbar" role="group" aria-label="Alati za fotografiju">{(["move","scale","rotate"] as const).map(tool=><button type="button" key={tool} aria-pressed={tool===photoTool} onClick={()=>setPhotoTool(tool)}>{{move:"Pomjeri",scale:"Promijeni veličinu",rotate:"Nagni"}[tool]}</button>)}</div>}
+    </div>
   );
 }
