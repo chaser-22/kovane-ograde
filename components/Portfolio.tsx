@@ -4,7 +4,7 @@ import { GateDrawing } from "./GateDrawing";
 export const instagram = "https://www.instagram.com/kovaneogrademne/";
 
 export function Brand() {
-  return <a className="brand" href="#vrh" aria-label="Kovane Ograde Crna Gora, početak">
+  return <a className="brand" href="#vrh">
     <svg viewBox="0 0 42 39" width="40" height="37" aria-hidden="true" fill="none" stroke="currentColor">
       <path d="M2 36V14L21 3l19 11v22H2Zm19 0V3M8 36V19l7-4v21m19 0V19l-7-4v21" />
     </svg>
