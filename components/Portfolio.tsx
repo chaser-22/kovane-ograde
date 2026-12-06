@@ -1,6 +1,6 @@
 import Image from "next/image";
-import { defaultDesign, styles } from "../lib/catalog";
-import { GateDrawing } from "./GateDrawing";
+import { styles } from "../lib/catalog";
+
 
 export const instagram = "https://www.instagram.com/kovaneogrademne/";
 
@@ -23,8 +23,7 @@ export function Collection() {
       <div className="collection-grid">
         {styles.map((style, index) => <article key={style.id}>
           <div className={`collection-scene scene-${style.id}`}>
-            <div className="scene-wall" />
-            <GateDrawing design={{ ...defaultDesign, style: style.id, ornament: style.id === "classic", finish: style.id === "privacy" ? "bronze" : "black" }} />
+            <Image src={`/showroom/concept-${style.id}.webp`} alt={style.title} fill sizes="(max-width: 700px) 100vw, 33vw" style={{objectFit:"cover"}} />
             <small>Konceptualni prikaz</small>
           </div>
           <div className="collection-caption">

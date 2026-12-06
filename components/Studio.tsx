@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import { defaultDesign, describeGate, fencePanels, finishes, mechanisms, postCaps, products, styles, type GateDesign, type Panel } from "../lib/catalog";
 import { instagram } from "./Portfolio";
@@ -14,15 +15,8 @@ const modes = ["Dizajn", "Elementi", "Fotografija"] as const;
 type Mode = typeof modes[number];
 
 function ElementIcon({ kind }: { kind: keyof typeof postCaps | "none" | "scroll" | "diamond" }) {
-  const cap = kind === "flat" || kind === "sphere" || kind === "pyramid";
-  return <svg width="48" height="42" viewBox="0 0 48 42" aria-hidden="true" fill="none">
-    {cap && <><path d="M17 25l13-3v14l-13 3z" fill="#534d41" /><path d="M13 21l17-4 6 5-18 5z" fill="#b9a17d" /><path d="M13 21l5 6v3l-5-5zm5 6 18-5v3l-18 5z" fill="#615440" /></>}
-    {kind === "pyramid" && <><path d="M13 21l11-12 12 13-18 5z" fill="#8a7556" /><path d="M24 9l-6 18-5-6z" fill="#c7b38f" /></>}
-    {kind === "sphere" && <><circle cx="24" cy="15" r="8" fill="#867459"/><circle cx="21" cy="12" r="3" fill="#c9b99a"/></>}
-    {kind === "none" && <path d="M9 29l30-13" stroke="#766a59" strokeWidth="2"/>}
-    {kind === "diamond" && <path d="M24 5l13 16-13 16-13-16z" stroke="#776043" strokeWidth="3" />}
-    {kind === "scroll" && <path d="M6 32c14 3 19-4 18-14-1-12 18-14 18-4 0 7-11 8-10 1M42 8c-14-3-19 4-18 14 1 12-18 14-18 4 0-7 11-8 10-1" stroke="#776043" strokeWidth="2.6" />}
-  </svg>;
+  return <Image alt="" width={86} height={60} src={`/showroom/part-${kind}.webp`} />;
+
 }
 
 function Dimension({ label, value, min, max, onChange }: {
@@ -46,6 +40,7 @@ export function GateStudio({ onQuote }: { onQuote: (selection: QuoteSelection) =
   const [selected, setSelected] = useState(0);
   const [error, setError] = useState("");
   const stage = useRef<HTMLDivElement>(null);
+  const capture = useRef<((image:PropertyPhoto)=>string) | null>(null);
   const model = useMemo(() => buildModel(design), [design]);
   const fence = design.product === "fence";
   const panels = fencePanels(design);
@@ -67,7 +62,7 @@ export function GateStudio({ onQuote }: { onQuote: (selection: QuoteSelection) =
 
   function requestQuote() {
     try {
-      onQuote({ design, image: photo ? previewPng(photo, placement, model, view) : null });
+      onQuote({ design, image: photo ? capture.current?.(photo) ?? previewPng(photo, placement, model, view) : null });
       setError("");
     } catch {
       setError("Prikaz se ne može sačuvati. Pokušajte ponovo ili uklonite fotografiju.");
@@ -87,7 +82,7 @@ export function GateStudio({ onQuote }: { onQuote: (selection: QuoteSelection) =
             <ModelViewport panelCount={fence ? panels.length : 0} onSelect={index => {
               setSelected(index);
               setMode("Elementi");
-            }} model={model} view={view} changeView={setView} photo={mode === "Fotografija" ? photo : null}
+            }} design={design} capture={capture} model={model} view={view} changeView={setView} photo={mode === "Fotografija" ? photo : null}
               placement={placement} changePlacement={setPlacement} description={describeGate(design)} />
             <div className="model-caption">
               <span>{mode === "Fotografija" && photo ? "Povucite model za pomjeranje" : fence ? "Izaberite polje klikom ili povucite za rotaciju" : "Povucite model za rotaciju"}</span>
@@ -95,6 +90,9 @@ export function GateStudio({ onQuote }: { onQuote: (selection: QuoteSelection) =
             </div>
           </div>
           <div className="camera-controls">
+            {mode !== "Fotografija" && <><button type="button" className="plain-button" aria-pressed={!!view.detail} onClick={()=>setView({...view, detail:!view.detail})}>Detalj spoja</button>
+            <label>Uvećanje<input aria-label="Uvećanje" type="range" min=".65" max="2.8" step=".05" value={view.zoom ?? 1} onChange={e=>setView({...view,zoom:e.currentTarget.valueAsNumber})}/></label></>}
+
             <label>Ugao pogleda <output>{view.yaw}°</output>
               <input aria-label="Ugao pogleda" type="range" min="-180" max="180" value={view.yaw}
                 onChange={e => setView({ ...view, yaw:e.currentTarget.valueAsNumber })} />

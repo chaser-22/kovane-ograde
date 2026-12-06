@@ -37,12 +37,7 @@ export function paintProperty(context: CanvasRenderingContext2D, photo: Property
   context.translate(-modelWidth / 2, -modelHeight);
   paintModel(context, model, view, modelWidth, modelHeight);
   context.restore();
-  const fontSize = Math.max(8, Math.min(width, height) * .026);
-  context.fillStyle = "#171916dc";
-  context.fillRect(0, height - fontSize * 2.45, width, fontSize * 2.45);
-  context.fillStyle = "#f5f2eb";
-  context.font = `${fontSize}px sans-serif`;
-  context.fillText("Kovane Ograde MNE · Konceptualni prikaz", fontSize, height - fontSize * .83);
+
 }
 
 export function previewPng(photo: PropertyPhoto, placement: Placement, model: IronModel, view: View) {

@@ -37,8 +37,8 @@ export type GateDesign = Panel & {
 };
 
 export const defaultDesign: GateDesign = {
-  style: "modern", finish: "black", width: 360, height: 165,
-  product: "gate", mechanism: "swing", ornament: false,
+  style: "classic", finish: "black", width: 360, height: 165,
+  product: "gate", mechanism: "swing", ornament: true, cap: "sphere",
 };
 
 export function panelDescription(panel: Panel) {
