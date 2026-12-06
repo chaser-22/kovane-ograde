@@ -84,10 +84,10 @@ export function CinematicHero() {
               Math.max(1, bounds.height - journey.children[0].clientHeight),
           ),
         );
-        const w = Math.round(
-            node.clientWidth * Math.min(devicePixelRatio, 1.35),
-          ),
-          h = Math.round(node.clientHeight * Math.min(devicePixelRatio, 1.35));
+        const pixelRatio = Math.min(devicePixelRatio, 2,
+          Math.sqrt(5_000_000 / (node.clientWidth * node.clientHeight)));
+        const w = Math.round(node.clientWidth * pixelRatio);
+        const h = Math.round(node.clientHeight * pixelRatio);
         const key = [w, h, progress].join("/");
         if (key === last || reduced.matches || !w || !h) return;
         room.drawEntrance(w, h, progress);

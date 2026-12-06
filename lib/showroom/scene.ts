@@ -106,8 +106,9 @@ export class Showroom {
     if (entrance)
       textures.push(
         load("/showroom/villa-hd.webp", (tex) => {
+          const image = tex.image as HTMLImageElement;
           const plate = new T.Mesh(
-            new T.PlaneGeometry(1.5, 1),
+            new T.PlaneGeometry(image.naturalWidth / image.naturalHeight, 1),
             new T.MeshBasicMaterial({ map: tex, toneMapped: false }),
           );
           plate.name = "villa";
@@ -143,7 +144,7 @@ export class Showroom {
     sill.name = "prag";
     this.architecture.add(sill);
     const mat = this.stone.clone();
-    mat.color.set("#cbbba3");
+    mat.color.set("#928371");
     void this.ready.then(() => {
       if (this.dead || !this.stone.map) return;
       const map = this.stone.map.clone();
@@ -173,8 +174,7 @@ export class Showroom {
         block(0.385, 0.259, 0.46, x, j * 0.264 + 0.13, -0.09);
       block(0.437, 0.082, 0.512, x, 1.885, -0.09);
     }
-    for (let i = 0; i < 8; i++)
-      block(0.59, 0.036, 0.72, (i - 3.5) * 0.597, -0.019, 0);
+
   }
   private size(w: number, h: number) {
     w = Math.max(1, Math.round(w));
@@ -190,7 +190,7 @@ export class Showroom {
     this.camera.up.set(0, 1, 0);
   }
   private surface(photo: boolean) {
-    this.floor.material = photo ? this.shadow : this.stone;
+    this.floor.material = photo || this.entrance ? this.shadow : this.stone;
     this.renderer.setClearColor(
       photo || this.entrance ? 0x000000 : 0xd9d3c5,
       photo || this.entrance ? 0 : 1,
@@ -207,22 +207,22 @@ export class Showroom {
     this.gate.open(t);
     const portrait = this.camera.aspect < 1.1;
     this.camera.fov = 46;
-    const startDistance = Math.max(6.6, 5.7 / (2 * Math.tan(rad(23)) * this.camera.aspect));
+    const startDistance = Math.max(4.65, 5.35 / (2 * Math.tan(rad(23)) * this.camera.aspect));
     this.camera.position.set(
-      mix(portrait ? 0.2 : 0.65, 0.15, forward),
-      mix(1.8, 1.52, forward),
+      mix(portrait ? 0.1 : 0.22, 0.15, forward),
+      mix(1.48, 1.52, forward),
       mix(startDistance, -1.15, forward),
     );
     this.camera.lookAt(
       mix(0.05, 0, forward),
-      mix(1.8 + startDistance * 0.08, 1.32, forward),
+      mix(1.48 + startDistance * 0.046, 1.32, forward),
       mix(0, -6, forward),
     );
     const villa = this.architecture.getObjectByName("villa");
-    if (villa) {
+    if (villa instanceof T.Mesh) {
       const height = 2 * (startDistance + 14) * Math.tan(rad(23));
-      villa.scale.setScalar(height * Math.max(1, this.camera.aspect / 1.5) * 1.08);
-      villa.position.set(-0.6, 2 + (startDistance + 14) * 0.08, -14);
+      villa.scale.setScalar(height * Math.max(1, this.camera.aspect / villa.geometry.parameters.width) * 1.12);
+      villa.position.set(-0.45, 1.48 + (startDistance + 14) * 0.046, -14);
     }
     this.camera.updateProjectionMatrix();
     this.renderer.render(this.scene, this.camera);
