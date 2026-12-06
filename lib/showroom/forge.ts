@@ -341,14 +341,23 @@ function leaf(
         top = edge(u);
       const member = panel.members?.[`${panel.style}-${i}`];
       const thick = (member?.thickness ?? (curved ? 17 : 26)) / 1000;
-      f.bar(
-        x,
-        (top + bottom) / 2,
-        0,
-        thick,
-        top - bottom,
-        curved ? 0.024 : 0.048,
-      );
+      const profile = member?.profile;
+      if (profile === "round" || profile === "hex") {
+        const radius = thick / 2;
+        const geometry = new T.CylinderGeometry(radius, radius, top - bottom, profile === "round" ? 32 : 6);
+        geometry.rotateY(Math.PI / 2);
+        if (profile === "hex") {
+          const facets = geometry.toNonIndexed();
+          facets.computeVertexNormals();
+          geometry.dispose();
+          f.add(facets, x, (top + bottom) / 2, 0);
+        } else {
+          f.add(geometry, x, (top + bottom) / 2, 0);
+        }
+      } else {
+        const depth = profile === "square" ? thick : profile === "flat" ? thick / 4 : curved ? 0.024 : 0.048;
+        f.bar(x, (top + bottom) / 2, 0, thick, top - bottom, depth);
+      }
       if (member?.tip ?? curved) {
         f.turned(
           x,

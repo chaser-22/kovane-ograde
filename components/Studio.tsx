@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useMemo, useRef, useState, type FormEvent } from "react";
-import { defaultDesign, describeGate, fencePanels, finishes, mechanisms, postCaps, products, styles, type GateDesign, type Panel, type Member, type Motif } from "../lib/catalog";
+import { barProfiles, barWidths, type BarProfile, defaultDesign, describeGate, fencePanels, finishes, mechanisms, postCaps, products, styles, type GateDesign, type Panel, type Member, type Motif } from "../lib/catalog";
 import { instagram } from "./Portfolio";
 import { PropertyPreview } from "./PropertyPreview";
 import { previewPng, type PropertyPhoto } from "../lib/property-photo";
@@ -188,7 +188,11 @@ export function GateStudio({ onQuote }: { onQuote: (selection: QuoteSelection) =
           {mode === "Elementi" && <>
             {fence && <fieldset className="member-editor"><legend>{privacy ? "Pojedinačne lamele" : "Pojedinačne šipke"}</legend>
               <label>Element u polju <select value={number} onChange={e=>setMemberIndex(Number(e.target.value))}>{Array.from({length:memberCount},(_,i)=><option key={i} value={i+1}>{privacy?"Lamela":"Šipka"} {i+1}</option>)}</select></label>
-              <label>{privacy?"Visina lamele":"Širina profila"} <select value={member.thickness ?? ""} onChange={e=>editMember({thickness:e.target.value ? Number(e.target.value) : undefined})}><option value="">Standardna</option>{(privacy?[35,50,65,75]:[14,17,22,26,32]).map(mm=><option key={mm} value={mm}>{mm} mm</option>)}</select></label>
+              {!privacy && <label>Tip šipke <select value={member.profile ?? ""} onChange={e=>editMember({profile:(e.target.value || undefined) as BarProfile | undefined})}>
+                <option value="">Standardna</option>
+                {Object.entries(barProfiles).map(([id,name])=><option key={id} value={id}>{name}</option>)}
+              </select></label>}
+              <label>{privacy?"Visina lamele":"Širina profila"} <select value={member.thickness ?? ""} onChange={e=>editMember({thickness:e.target.value ? Number(e.target.value) : undefined})}><option value="">Standardna</option>{(privacy?[35,50,65,75]:barWidths).map(mm=><option key={mm} value={mm}>{mm} mm</option>)}</select></label>
               {!privacy && <div>{(["tip","collar"] as const).map(key=><label key={key}><input type="checkbox" checked={member[key] ?? (panel.style==="classic")} onChange={e=>editMember({[key]:e.target.checked})}/>{key==="tip"?"Kovani šiljak":"Bronzani prstenovi"}</label>)}</div>}
             </fieldset>}
             <fieldset><legend>Kapa stubova</legend>

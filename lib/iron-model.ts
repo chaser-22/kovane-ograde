@@ -107,7 +107,13 @@ function panelSolids(panel: Panel, left: number, right: number, height: number, 
       const member = panel.members?.[`${panel.style}-${i}`];
       const breadth = (member?.thickness ?? (curved ? 17 : 26)) / 10;
       if(member?.collar ?? curved) for(const level of [.22,.69]) solids.push(box(x-breadth*.7,height*level,breadth*1.4,3.2,3.6,0,true));
-      solids.push(box(x - breadth / 2, 10, breadth, top(x) - 10, curved ? 2.4 : 5));
+      const profile = member?.profile;
+      if (profile === "round" || profile === "hex") {
+        solids.push(turned(x, 10, [[breadth / 2, 0], [breadth / 2, top(x) - 10]], profile === "hex" ? 6 : 20));
+      } else {
+        const depth = profile === "square" ? breadth : profile === "flat" ? breadth / 4 : curved ? 2.4 : 5;
+        solids.push(box(x - breadth / 2, 10, breadth, top(x) - 10, depth));
+      }
       if (member?.tip ?? curved)
         solids.push(
           turned(
