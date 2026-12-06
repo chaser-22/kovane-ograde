@@ -151,7 +151,7 @@ export function CinematicHero() {
           />
           <figcaption>
             <span>Rezidencija na Jadranu · Koncept</span>
-            <a href="#iza-kapije">Iza kapije ↓</a>
+            <span>Listajte za otvaranje ↓</span>
           </figcaption>
         </figure>
       </div>

@@ -338,3 +338,18 @@ legend, .dimension > span:first-child { font-size: .82rem; font-weight: 800; mar
 .salon-journey{height:170svh;background:#f5f2eb}.salon-opening{position:sticky;top:0;display:grid;grid-template-columns:37% 63%;height:calc(100svh - 82px);min-height:530px;padding:1.5vw 2.8vw 1.2vw}.salon-copy{align-self:center;padding:0 4vw 0 2vw}.salon-copy h1{font-size:clamp(4rem,6.65vw,8.5rem);line-height:.91;letter-spacing:-.05em;margin:2.5rem 0 1.45rem}.salon-copy h1 em{display:block;color:#736049}.salon-copy>.eyebrow{color:#6b5b43}.salon-action{margin-top:1.7rem;background:#34392f;color:#faf7ed}.salon-opening figure{margin:0;display:flex;flex-direction:column;min-height:0}.salon-scene{flex:1;background:#746e59 url(/showroom/entrance.webp) center/cover;overflow:hidden}.salon-scene canvas{width:100%;height:100%;display:block}.salon-opening figcaption{display:flex;justify-content:space-between;font-size:.7rem;letter-spacing:.045em;padding:.6rem 0}.studio-drawing{align-self:start;position:sticky;top:8px}.element-options img{max-width:100%;height:52px;object-fit:contain}
 @media(max-width:800px){.salon-opening{height:calc(100svh - 68px);min-height:595px;grid-template-columns:1fr;grid-template-rows:auto 1fr;padding:20px}.salon-copy{padding:0 0 16px}.salon-copy h1{font-size:clamp(3.2rem,10vw,5rem);margin:.65rem 0}.salon-copy h1 em{display:inline}.salon-copy>p{margin:0}.salon-action{margin-top:.65rem}.salon-scene{background-image:url(/showroom/entrance-mobile.webp)}.studio-drawing{z-index:1;top:0;padding:6px}.studio-drawing .model-canvas{height:24svh}.studio-drawing>p{display:none}.camera-controls{gap:.4rem;padding:3px}.camera-controls label{flex:1 1 21%}.studio-drawing .sheet-heading,.model-caption{padding:.35rem .5rem}.studio-grid{overflow:visible}}
 @media(prefers-reduced-motion:reduce){.salon-journey{height:auto}.salon-opening{position:relative}.salon-scene canvas{display:none}}
+
+.header { position:absolute; inset:0 0 auto; background:linear-gradient(#12140fd9,transparent); color:#fff; border:0 }
+.header .brand,.header .brand small,.header .brand svg,.header-cta {color:#fff}
+.mobile-menu nav {color:var(--iron)}
+.salon-journey {height:210svh}
+.salon-opening {height:100svh;min-height:0;display:block;padding:0;isolation:isolate}
+.salon-opening figure,.salon-scene {position:absolute;inset:0}
+.salon-opening figure::after {content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#10130ee8,transparent 58%)}
+.salon-copy {position:absolute;z-index:1;bottom:10%;left:5vw;padding:0;color:white;max-width:90vw}
+.salon-copy h1 {font-size:clamp(2.9rem,6.6vw,7.3rem);margin:.55rem 0}
+.salon-copy h1 em {display:inline;color:#f1dcb7}
+.salon-copy>.eyebrow {color:#f5e9d1}
+.salon-action {background:#f5f2eb;color:#252920;margin-top:.85rem}
+.salon-opening figcaption {position:absolute;z-index:1;bottom:2%;left:5vw;right:5vw;color:white}
+@media(prefers-reduced-motion:reduce){.salon-journey{height:auto}.salon-opening figcaption span:last-child{display:none}}

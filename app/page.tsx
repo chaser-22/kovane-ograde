@@ -8,10 +8,11 @@ export default function Home() {
     <Header />
     <main id="sadrzaj">
       <CinematicHero />
-      <PropertyTour />
-      <Collection />
-      <Craftsmanship />
-      <StudioAndInquiry />
+      <StudioAndInquiry>
+        <PropertyTour />
+        <Collection />
+        <Craftsmanship />
+      </StudioAndInquiry>
     </main>
     <Footer />
   </div>;

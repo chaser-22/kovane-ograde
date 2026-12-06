@@ -71,7 +71,7 @@ export function GateStudio({ onQuote }: { onQuote: (selection: QuoteSelection) =
   return <section id="studio" className="studio section">
     <div className="shell">
       <div className="section-head">
-        <div><p className="eyebrow"><span /> Studio kapija i ograda</p><h2>Vaš ulaz,<br /><em>u tri dimenzije.</em></h2></div>
+        <div><p className="eyebrow"><span /> Studio kapija i ograda</p><h2>Dizajnirajte <em>svoju kapiju.</em></h2></div>
         <p>Oblikujte kapiju ili ogradu. Zatim provjerite kako se uklapa u vaš prilaz na fotografiji kuće.</p>
       </div>
       <div className="studio-grid">
@@ -267,7 +267,7 @@ export function Inquiry({ selection, heading }: {
   </section>;
 }
 
-export function StudioAndInquiry() {
+export function StudioAndInquiry({ children }: { children: React.ReactNode }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [selection, setSelection] = useState<QuoteSelection | null>(null);
   return <>
@@ -276,6 +276,7 @@ export function StudioAndInquiry() {
       window.location.hash = "kontakt";
       heading.current?.focus({ preventScroll: true });
     }} />
+    {children}
     <Inquiry selection={selection} heading={heading} />
   </>;
 }
