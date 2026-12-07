@@ -24,6 +24,7 @@ export class Showroom {
   private floor: T.Mesh;
   private architecture = new T.Group();
   private villaTime = { value: 0 };
+  private villaWind = { value: 1 };
   private lastEntranceFrame = "";
   private stone: T.MeshStandardMaterial;
   private shadow = new T.ShadowMaterial({ opacity: 0.32, depthWrite: false });
@@ -111,15 +112,40 @@ export class Showroom {
           const material = new T.MeshBasicMaterial({ map: tex, toneMapped: false });
           material.onBeforeCompile = (shader) => {
             shader.uniforms.uVillaTime = this.villaTime;
-            shader.fragmentShader = `uniform float uVillaTime;\n${shader.fragmentShader}`.replace(
+            shader.uniforms.uVillaWind = this.villaWind;
+            shader.fragmentShader = `uniform float uVillaTime;\nuniform float uVillaWind;\n${shader.fragmentShader}`.replace(
               "#include <map_fragment>",
               `#ifdef USE_MAP
                 vec2 imageUv = vMapUv;
-                float foliage = (1.0 - smoothstep(0.16, 0.53, imageUv.x))
-                  * smoothstep(0.48, 0.78, imageUv.y);
-                imageUv.x += foliage * 0.0025 * sin(uVillaTime * 0.75 + imageUv.y * 19.0);
-                imageUv.y += foliage * 0.0014 * sin(uVillaTime * 0.57 + imageUv.x * 26.0);
-                diffuseColor *= texture2D(map, imageUv);
+                float canopy = (1.0 - smoothstep(0.22, 0.49, imageUv.x))
+                  * smoothstep(0.47, 0.72, imageUv.y);
+                float leftShrubs = (1.0 - smoothstep(0.18, 0.43, imageUv.x))
+                  * smoothstep(0.22, 0.35, imageUv.y)
+                  * (1.0 - smoothstep(0.48, 0.58, imageUv.y));
+                float rightShrubs = smoothstep(0.71, 0.88, imageUv.x)
+                  * smoothstep(0.19, 0.32, imageUv.y)
+                  * (1.0 - smoothstep(0.48, 0.59, imageUv.y));
+                float balconyLeaves = 1.0 - smoothstep(
+                  0.035, 0.075, distance(imageUv, vec2(0.40, 0.61))
+                );
+                float gust = 0.74 + 0.26 * sin(uVillaTime * 0.48);
+                imageUv.x += canopy * gust * uVillaWind * (
+                  0.008 * sin(uVillaTime * 1.32 + imageUv.y * 5.5)
+                  + 0.002 * sin(uVillaTime * 2.67 + imageUv.x * 17.0)
+                );
+                imageUv.y += canopy * uVillaWind * 0.002 * sin(uVillaTime * 1.58 + imageUv.x * 12.0);
+                imageUv.x += (leftShrubs + rightShrubs) * gust * uVillaWind * 0.0038
+                  * sin(uVillaTime * 1.72 + imageUv.y * 12.0);
+                imageUv.x += balconyLeaves * gust * uVillaWind * 0.0048
+                  * sin(uVillaTime * 1.47 + imageUv.y * 13.0);
+                float driveway = (1.0 - smoothstep(0.17, 0.43, imageUv.y))
+                  * (0.8 + 0.2 * (1.0 - smoothstep(0.20, 0.82, imageUv.x)));
+                float shiftingShade = 0.5 + 0.5
+                  * sin(imageUv.x * 21.0 + imageUv.y * 17.0 + uVillaTime * 0.88)
+                  * sin(imageUv.x * 10.0 - imageUv.y * 15.0 - uVillaTime * 1.04);
+                vec4 villaColor = texture2D(map, imageUv);
+                villaColor.rgb *= 1.0 - driveway * shiftingShade * 0.15;
+                diffuseColor *= villaColor;
               #endif`,
             );
           };
@@ -245,13 +271,14 @@ export class Showroom {
     if (villa instanceof T.Mesh) {
       const height = 2 * (startDistance + 14) * Math.tan(rad(23));
       const baseScale = height * Math.max(1, this.camera.aspect / villa.geometry.parameters.width) * 1.12;
-      villa.scale.setScalar(baseScale * (1 + 0.009 * Math.sin(time * 0.22)));
+      villa.scale.setScalar(baseScale * (1 + 0.004 * Math.sin(time * 0.22)));
       villa.position.set(
-        -0.45 + 0.13 * Math.sin(time * 0.26),
-        1.48 + (startDistance + 14) * 0.046 + 0.035 * Math.sin(time * 0.19),
+        -0.45 + 0.035 * Math.sin(time * 0.26),
+        1.48 + (startDistance + 14) * 0.046,
         -14,
       );
       this.villaTime.value = time;
+      this.villaWind.value = portrait ? 1.7 : 1;
     }
     this.camera.updateProjectionMatrix();
     this.renderer.render(this.scene, this.camera);

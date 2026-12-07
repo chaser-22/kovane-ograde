@@ -401,14 +401,43 @@ legend, .dimension > span:first-child { font-size: .82rem; font-weight: 800; mar
   position: absolute;
   inset: -2%;
   background: inherit;
-  animation: villa-poster-drift 16s ease-in-out infinite alternate;
+  animation: villa-poster-drift 11s ease-in-out infinite alternate;
 }
 .salon-scene canvas { position: relative; z-index: 1; }
 .salon-scene[data-webgl="true"]::before { animation: none; }
 @keyframes villa-poster-drift {
-  from { transform: translateX(-.6%) scale(1.005); }
-  to { transform: translateX(.6%) scale(1.025); }
+  from { transform: translateX(-1.2%) scale(1.025); }
+  to { transform: translateX(1.2%) scale(1.045); }
 }
 @media (prefers-reduced-motion: reduce) {
   .salon-scene::before { animation: none; transform: none; }
+}
+
+.wind-branch {
+  position: absolute;
+  z-index: 2;
+  left: -7%;
+  top: 26%;
+  width: min(34vw, 590px);
+  aspect-ratio: 2 / 1;
+  background: url("/showroom/olive-branch.webp") left center / contain no-repeat;
+  transform-origin: 5% 50%;
+  pointer-events: none;
+  animation: olive-wind 4.8s ease-in-out infinite alternate;
+}
+.salon-copy, .salon-opening figcaption { z-index: 4; }
+.header { z-index: 5; }
+.salon-opening figure::after { z-index: 3; }
+@keyframes olive-wind {
+  0%, 12% { transform: rotate(-4deg) translateY(-4px); }
+  35% { transform: rotate(1deg) translateY(2px); }
+  58% { transform: rotate(-2deg) translateY(-2px); }
+  100% { transform: rotate(6deg) translateY(5px); }
+}
+.salon-scene[data-visible="false"] .wind-branch { animation-play-state: paused; }
+@media (max-width: 800px) {
+  .wind-branch { width: 82vw; left: -28%; top: 28%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wind-branch { display: none; }
 }

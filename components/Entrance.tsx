@@ -129,6 +129,7 @@ export function CinematicHero() {
     }
     const visibility = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
+      node.dataset.visible = String(visible);
       if (!visible) {
         cancelAnimationFrame(frame);
         frame = 0;
@@ -174,7 +175,9 @@ export function CinematicHero() {
             className="salon-scene"
             role="img"
             aria-label="Kovana kapija ispred kamene vile na jadranskoj obali"
-          />
+          >
+            <span className="wind-branch" aria-hidden="true" />
+          </div>
           <figcaption>
             <span>Rezidencija na Jadranu · Koncept</span>
             <span>Listajte za otvaranje ↓</span>
