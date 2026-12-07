@@ -23,6 +23,8 @@ export class Showroom {
   private environment: T.WebGLRenderTarget;
   private floor: T.Mesh;
   private architecture = new T.Group();
+  private villaTime = { value: 0 };
+  private lastEntranceFrame = "";
   private stone: T.MeshStandardMaterial;
   private shadow = new T.ShadowMaterial({ opacity: 0.32, depthWrite: false });
   private textures: T.Texture[] = [];
@@ -106,10 +108,25 @@ export class Showroom {
     if (entrance)
       textures.push(
         load("/showroom/villa-hd.webp", (tex) => {
+          const material = new T.MeshBasicMaterial({ map: tex, toneMapped: false });
+          material.onBeforeCompile = (shader) => {
+            shader.uniforms.uVillaTime = this.villaTime;
+            shader.fragmentShader = `uniform float uVillaTime;\n${shader.fragmentShader}`.replace(
+              "#include <map_fragment>",
+              `#ifdef USE_MAP
+                vec2 imageUv = vMapUv;
+                float foliage = (1.0 - smoothstep(0.16, 0.53, imageUv.x))
+                  * smoothstep(0.48, 0.78, imageUv.y);
+                imageUv.x += foliage * 0.0025 * sin(uVillaTime * 0.75 + imageUv.y * 19.0);
+                imageUv.y += foliage * 0.0014 * sin(uVillaTime * 0.57 + imageUv.x * 26.0);
+                diffuseColor *= texture2D(map, imageUv);
+              #endif`,
+            );
+          };
           const image = tex.image as HTMLImageElement;
           const plate = new T.Mesh(
             new T.PlaneGeometry(image.naturalWidth / image.naturalHeight, 1),
-            new T.MeshBasicMaterial({ map: tex, toneMapped: false }),
+            material,
           );
           plate.name = "villa";
           this.architecture.add(plate);
@@ -198,8 +215,14 @@ export class Showroom {
     this.scene.fog =
       photo || this.entrance ? null : new T.Fog(0xd9d3c5, Math.max(12,(this.gate?.width ?? 4)*3), 55);
   }
-  drawEntrance(w: number, h: number, progress: number) {
+  drawEntrance(w: number, h: number, progress: number, time = 0) {
     if (!this.gate) return;
+    const shadowFrame = `${w}/${h}/${progress}`;
+    this.renderer.shadowMap.autoUpdate = false;
+    if (shadowFrame !== this.lastEntranceFrame) {
+      this.renderer.shadowMap.needsUpdate = true;
+      this.lastEntranceFrame = shadowFrame;
+    }
     this.size(w, h);
     this.surface(false);
     const t = T.MathUtils.smoothstep(progress, 0, 0.81),
@@ -221,8 +244,14 @@ export class Showroom {
     const villa = this.architecture.getObjectByName("villa");
     if (villa instanceof T.Mesh) {
       const height = 2 * (startDistance + 14) * Math.tan(rad(23));
-      villa.scale.setScalar(height * Math.max(1, this.camera.aspect / villa.geometry.parameters.width) * 1.12);
-      villa.position.set(-0.45, 1.48 + (startDistance + 14) * 0.046, -14);
+      const baseScale = height * Math.max(1, this.camera.aspect / villa.geometry.parameters.width) * 1.12;
+      villa.scale.setScalar(baseScale * (1 + 0.009 * Math.sin(time * 0.22)));
+      villa.position.set(
+        -0.45 + 0.13 * Math.sin(time * 0.26),
+        1.48 + (startDistance + 14) * 0.046 + 0.035 * Math.sin(time * 0.19),
+        -14,
+      );
+      this.villaTime.value = time;
     }
     this.camera.updateProjectionMatrix();
     this.renderer.render(this.scene, this.camera);

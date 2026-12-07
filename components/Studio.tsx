@@ -142,7 +142,7 @@ export function GateStudio({ onQuote }: { onQuote: (selection: QuoteSelection) =
           </fieldset>}
           {mode === "Dizajn" && <>
           <fieldset>
-            <legend>Šta oblikujete?</legend>
+            <legend>Predmet</legend>
             <div className="style-options two-options">
               {products.map((product) => <label key={product.id}>
                 <input type="radio" name="gate-product" checked={design.product === product.id}
@@ -152,12 +152,12 @@ export function GateStudio({ onQuote }: { onQuote: (selection: QuoteSelection) =
             </div>
           </fieldset>
           <fieldset>
-            <legend>Stil</legend>
+            <legend>Kolekcija</legend>
             <div className="style-options">
               {styles.map((style) => <label key={style.id}>
                 <input type="radio" name="gate-style" checked={panel.style === style.id}
                   onChange={() => editPanel({ style: style.id, ornament: style.id === "classic" })} />
-                <span>{style.name}</span>
+                <span className="collection-sample"><Image src={`/showroom/concept-${style.id}.webp`} alt="" width={144} height={96} sizes="110px" /><b>{style.name}</b></span>
               </label>)}
             </div>
           </fieldset>
@@ -167,7 +167,7 @@ export function GateStudio({ onQuote }: { onQuote: (selection: QuoteSelection) =
               {finishes.map((finish) => <label key={finish.id}>
                 <input type="radio" name="gate-finish" checked={design.finish === finish.id}
                   onChange={() => setDesign({ ...design, finish: finish.id })} />
-                <span className="finish-option"><i style={{ background: finish.color }} />{finish.name}</span>
+                <span className="finish-option"><i style={{background:`linear-gradient(112deg, ${finish.color} 5%, ${finish.shine} 34%, ${finish.color} 68%)`}} />{finish.name}</span>
               </label>)}
             </div>
           </fieldset>
@@ -181,8 +181,8 @@ export function GateStudio({ onQuote }: { onQuote: (selection: QuoteSelection) =
               </label>)}
             </div>
           </fieldset>}
-          <Dimension label={fence ? "Širina polja" : "Širina"} value={design.width} min={200} max={600} onChange={(width) => setDesign({ ...design, width })} />
-          <Dimension label="Visina" value={design.height} min={100} max={250} onChange={(height) => setDesign({ ...design, height })} />
+          <div className="measure-pair"><Dimension label={fence ? "Širina polja" : "Širina"} value={design.width} min={200} max={600} onChange={(width) => setDesign({ ...design, width })} />
+          <Dimension label="Visina" value={design.height} min={100} max={250} onChange={(height) => setDesign({ ...design, height })} /></div>
           <button type="button" className="button button-dark" onClick={() => setMode("Elementi")}>Odaberite elemente <span className="arrow-diagonal" aria-hidden="true" /></button>
           </>}
           {mode === "Elementi" && <>

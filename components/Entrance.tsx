@@ -69,12 +69,13 @@ export function CinematicHero() {
     let room: Showroom | undefined,
       dead = false,
       frame = 0,
-      last = "";
+      visible = false,
+      lastPaint = 0;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    function update() {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        if (!node || !journey || !room) return;
+    function draw(now: number) {
+      frame = 0;
+      if (dead || !node || !journey || !room || !visible || reduced.matches || document.hidden) return;
+      if (now - lastPaint >= 40) {
         const bounds = journey.getBoundingClientRect();
         const progress = Math.min(
           1,
@@ -88,12 +89,19 @@ export function CinematicHero() {
           Math.sqrt(5_000_000 / (node.clientWidth * node.clientHeight)));
         const w = Math.round(node.clientWidth * pixelRatio);
         const h = Math.round(node.clientHeight * pixelRatio);
-        const key = [w, h, progress].join("/");
-        if (key === last || reduced.matches || !w || !h) return;
-        room.drawEntrance(w, h, progress);
-        last = key;
-        node.dataset.progress = String(progress);
-      });
+        if (w && h) {
+          room.drawEntrance(w, h, progress, now / 1000);
+          node.dataset.progress = String(progress);
+          lastPaint = now;
+        }
+      }
+      frame = requestAnimationFrame(draw);
+    }
+    function update() {
+      lastPaint = 0;
+      if (!frame && visible && !reduced.matches && !document.hidden) {
+        frame = requestAnimationFrame(draw);
+      }
     }
     async function init() {
       if (reduced.matches || room) return;
@@ -108,23 +116,41 @@ export function CinematicHero() {
       room.setDesign(signature);
       room.renderer.domElement.style.removeProperty("display");
       node!.appendChild(room.renderer.domElement);
+      node!.dataset.webgl = "true";
       update();
     }
     function refresh() {
       void init().catch(() => {});
+      if (reduced.matches) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      }
       update();
     }
+    const visibility = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (!visible) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      } else {
+        update();
+      }
+    });
+    visibility.observe(journey);
     const observer = new ResizeObserver(update);
     observer.observe(node);
     refresh();
     window.addEventListener("scroll", update, { passive: true });
     reduced.addEventListener("change", refresh);
+    document.addEventListener("visibilitychange", update);
     return () => {
       dead = true;
+      visibility.disconnect();
       observer.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", update);
       reduced.removeEventListener("change", refresh);
+      document.removeEventListener("visibilitychange", update);
       room?.renderer.domElement.remove();
       room?.dispose();
     };
