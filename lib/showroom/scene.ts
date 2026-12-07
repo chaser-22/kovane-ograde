@@ -23,8 +23,6 @@ export class Showroom {
   private environment: T.WebGLRenderTarget;
   private floor: T.Mesh;
   private architecture = new T.Group();
-  private villaTime = { value: 0 };
-  private villaWind = { value: 1 };
   private lastEntranceFrame = "";
   private stone: T.MeshStandardMaterial;
   private shadow = new T.ShadowMaterial({ opacity: 0.32, depthWrite: false });
@@ -109,50 +107,10 @@ export class Showroom {
     if (entrance)
       textures.push(
         load("/showroom/villa-hd.webp", (tex) => {
-          const material = new T.MeshBasicMaterial({ map: tex, toneMapped: false });
-          material.onBeforeCompile = (shader) => {
-            shader.uniforms.uVillaTime = this.villaTime;
-            shader.uniforms.uVillaWind = this.villaWind;
-            shader.fragmentShader = `uniform float uVillaTime;\nuniform float uVillaWind;\n${shader.fragmentShader}`.replace(
-              "#include <map_fragment>",
-              `#ifdef USE_MAP
-                vec2 imageUv = vMapUv;
-                float canopy = (1.0 - smoothstep(0.22, 0.49, imageUv.x))
-                  * smoothstep(0.47, 0.72, imageUv.y);
-                float leftShrubs = (1.0 - smoothstep(0.18, 0.43, imageUv.x))
-                  * smoothstep(0.22, 0.35, imageUv.y)
-                  * (1.0 - smoothstep(0.48, 0.58, imageUv.y));
-                float rightShrubs = smoothstep(0.71, 0.88, imageUv.x)
-                  * smoothstep(0.19, 0.32, imageUv.y)
-                  * (1.0 - smoothstep(0.48, 0.59, imageUv.y));
-                float balconyLeaves = 1.0 - smoothstep(
-                  0.035, 0.075, distance(imageUv, vec2(0.40, 0.61))
-                );
-                float gust = 0.74 + 0.26 * sin(uVillaTime * 0.48);
-                imageUv.x += canopy * gust * uVillaWind * (
-                  0.008 * sin(uVillaTime * 1.32 + imageUv.y * 5.5)
-                  + 0.002 * sin(uVillaTime * 2.67 + imageUv.x * 17.0)
-                );
-                imageUv.y += canopy * uVillaWind * 0.002 * sin(uVillaTime * 1.58 + imageUv.x * 12.0);
-                imageUv.x += (leftShrubs + rightShrubs) * gust * uVillaWind * 0.0038
-                  * sin(uVillaTime * 1.72 + imageUv.y * 12.0);
-                imageUv.x += balconyLeaves * gust * uVillaWind * 0.0048
-                  * sin(uVillaTime * 1.47 + imageUv.y * 13.0);
-                float driveway = (1.0 - smoothstep(0.17, 0.43, imageUv.y))
-                  * (0.8 + 0.2 * (1.0 - smoothstep(0.20, 0.82, imageUv.x)));
-                float shiftingShade = 0.5 + 0.5
-                  * sin(imageUv.x * 21.0 + imageUv.y * 17.0 + uVillaTime * 0.88)
-                  * sin(imageUv.x * 10.0 - imageUv.y * 15.0 - uVillaTime * 1.04);
-                vec4 villaColor = texture2D(map, imageUv);
-                villaColor.rgb *= 1.0 - driveway * shiftingShade * 0.15;
-                diffuseColor *= villaColor;
-              #endif`,
-            );
-          };
           const image = tex.image as HTMLImageElement;
           const plate = new T.Mesh(
             new T.PlaneGeometry(image.naturalWidth / image.naturalHeight, 1),
-            material,
+            new T.MeshBasicMaterial({ map: tex, toneMapped: false }),
           );
           plate.name = "villa";
           this.architecture.add(plate);
@@ -257,13 +215,14 @@ export class Showroom {
     const portrait = this.camera.aspect < 1.1;
     this.camera.fov = 46;
     const startDistance = Math.max(4.65, 5.35 / (2 * Math.tan(rad(23)) * this.camera.aspect));
+    const cameraDrift = Math.sin(time * 0.32);
     this.camera.position.set(
-      mix(portrait ? 0.1 : 0.22, 0.15, forward),
+      mix(portrait ? 0.1 : 0.22, 0.15, forward) + cameraDrift * 0.07,
       mix(1.48, 1.52, forward),
-      mix(startDistance, -1.15, forward),
+      mix(startDistance, -1.15, forward) + Math.sin(time * 0.24) * 0.12,
     );
     this.camera.lookAt(
-      mix(0.05, 0, forward),
+      mix(0.05, 0, forward) + cameraDrift * 0.025,
       mix(1.48 + startDistance * 0.046, 1.32, forward),
       mix(0, -6, forward),
     );
@@ -271,14 +230,8 @@ export class Showroom {
     if (villa instanceof T.Mesh) {
       const height = 2 * (startDistance + 14) * Math.tan(rad(23));
       const baseScale = height * Math.max(1, this.camera.aspect / villa.geometry.parameters.width) * 1.12;
-      villa.scale.setScalar(baseScale * (1 + 0.004 * Math.sin(time * 0.22)));
-      villa.position.set(
-        -0.45 + 0.035 * Math.sin(time * 0.26),
-        1.48 + (startDistance + 14) * 0.046,
-        -14,
-      );
-      this.villaTime.value = time;
-      this.villaWind.value = portrait ? 1.7 : 1;
+      villa.scale.setScalar(baseScale);
+      villa.position.set(-0.45, 1.48 + (startDistance + 14) * 0.046, -14);
     }
     this.camera.updateProjectionMatrix();
     this.renderer.render(this.scene, this.camera);
