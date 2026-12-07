@@ -1,0 +1,137 @@
+.inquiry {
+  position: relative;
+  isolation: isolate;
+  padding-block: clamp(6rem, 10vw, 10rem);
+  background: var(--iron);
+  color: var(--ivory);
+  color-scheme: dark;
+}
+.inquiry-backdrop {
+  z-index: -2;
+  object-fit: cover;
+  opacity: 0.5;
+}
+.inquiry::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(var(--iron), transparent 22%, transparent 60%, var(--iron-deep)),
+    linear-gradient(90deg, rgb(23 25 22 / 0.8), rgb(23 25 22 / 0.35));
+}
+.inquiry-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: clamp(2.5rem, 7vw, 8rem);
+  align-items: start;
+}
+.inquiry-intro {
+  display: grid;
+  gap: 1.5rem;
+  justify-items: start;
+}
+.inquiry .eyebrow {
+  margin: 0;
+  color: var(--bronze-light);
+}
+.inquiry h2 {
+  font-size: clamp(3.4rem, 6.6vw, 7.4rem);
+  line-height: 0.92;
+}
+.inquiry h2 em {
+  display: block;
+  color: var(--bronze-light);
+}
+.inquiry-intro > p {
+  max-width: 40ch;
+}
+.inquiry .inquiry-privacy {
+  font-size: 0.76rem;
+  color: #c7c1b6;
+}
+.inquiry form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  padding: clamp(1.3rem, 3vw, 2.8rem);
+  border: 1px solid rgb(185 161 125 / 0.24);
+  background: rgb(16 18 16 / 0.74);
+  backdrop-filter: blur(16px);
+}
+.selection {
+  display: grid;
+  gap: 0.9rem;
+  padding-bottom: 1.2rem;
+  border-bottom: 1px solid rgb(185 161 125 / 0.24);
+  font-size: 0.82rem;
+}
+.selection img {
+  display: block;
+  width: 100%;
+  height: auto;
+  animation: gate-apart 1s var(--ease) both;
+}
+.selection strong,
+.field > span {
+  display: block;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--bronze);
+}
+.selection strong {
+  margin-bottom: 0.45rem;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+.field {
+  display: grid;
+  gap: 0.25rem;
+}
+.field input,
+.field textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.55rem 0;
+  border: 0;
+  border-bottom: 1px solid rgb(245 242 235 / 0.36);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ivory);
+  transition: border-color 0.35s;
+}
+.field input:focus,
+.field textarea:focus {
+  border-color: var(--bronze-light);
+}
+.field textarea {
+  resize: vertical;
+}
+.inquiry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.8rem;
+}
+.copy-status {
+  min-height: 1.3em;
+  margin-top: -0.6rem;
+  font-size: 0.8rem;
+  color: var(--bronze-light);
+}
+
+@media (max-width: 900px) {
+  .inquiry-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 520px) {
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

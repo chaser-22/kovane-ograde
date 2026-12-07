@@ -46,13 +46,27 @@ export const defaultDesign: GateDesign = {
   product: "gate", mechanism: "swing", ornament: true, cap: "sphere",
 };
 
-export function panelDescription(panel: Panel) {
+/** Editable bars or slats in one fence bay at the current size. */
+export const memberCount = (design: GateDesign, panel: Panel) =>
+  panel.style === "privacy"
+    ? Math.max(5, Math.round(design.height / 10.2))
+    : Math.max(2, Math.round((design.width - 13) / (panel.style === "classic" ? 12.7 : 8.9)) - 1);
+
+/** Ornament positions in one fence bay at the current width. */
+export const ornamentCount = (design: GateDesign) => Math.max(1, Math.round((design.width - 13) / 46));
+
+export function panelDescription(panel: Panel, design: GateDesign) {
   const name = styles.find((item) => item.id === panel.style)?.name;
-  const details = Object.entries(panel.members ?? {}).filter(([key]) => key.startsWith(panel.style + "-")).map(([key, member]) => {
+  // Edits to a bar that no longer exists after resizing stay out of the inquiry.
+  const present = Object.entries(panel.members ?? {}).filter(([key]) => {
+    const [style, number] = key.split("-");
+    return style === panel.style && Number(number) <= memberCount(design, panel);
+  });
+  const details = present.map(([key, member]) => {
     const edits = [member.profile && barProfiles[member.profile], member.thickness && `${member.thickness} mm`, member.tip === undefined ? "" : member.tip ? "sa šiljkom" : "bez šiljka", member.collar === undefined ? "" : member.collar ? "sa prstenom" : "bez prstena"].filter(Boolean);
     return `${panel.style === "privacy" ? "Lamela" : "Šipka"} ${key.split("-")[1]} (${edits.join(", ")})`;
   });
-  return [name, panel.ornament && (panel.motif === "diamond" ? "romb" : "voluta"), ...details, ...Object.entries(panel.ornaments ?? {}).map(([n,m])=>`Ukras ${n}: ${m === "none" ? "bez ukrasa" : m === "scroll" ? "voluta" : "romb"}`)].filter(Boolean).join(", ");
+  return [name, panel.ornament && (panel.motif === "diamond" ? "romb" : "voluta"), ...details, ...Object.entries(panel.ornaments ?? {}).filter(([n]) => Number(n) <= ornamentCount(design)).map(([n,m])=>`Ukras ${n}: ${m === "none" ? "bez ukrasa" : m === "scroll" ? "voluta" : "romb"}`)].filter(Boolean).join(", ");
 
 }
 
@@ -65,7 +79,7 @@ export function describeGate(design: GateDesign) {
   const panels = fencePanels(design);
   return [
     fence ? "Ograda" : "Kapija",
-    fence ? panels.map((p, i) => `Polje ${i + 1}: ${panelDescription(p)}`).join(" / ") : panelDescription(design),
+    fence ? panels.map((p, i) => `Polje ${i + 1}: ${panelDescription(p, design)}`).join(" / ") : panelDescription(design, design),
     finishes.find((item) => item.id === design.finish)?.name,
     `${design.width * (fence ? panels.length : 1)} × ${design.height} cm`,
     !fence ? mechanisms.find((item) => item.id === (design.mechanism ?? "swing"))?.name : undefined,

@@ -1,7 +1,6 @@
 import * as T from "three";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { buildIron, studyPart, type Part } from "./forge";
+import { createRenderer, environmentMap, loadTexture, releaseRenderer } from "./kit";
 import type { GateDesign } from "../catalog";
 import type { Placement, PropertyPhoto } from "../property-photo";
 
@@ -12,111 +11,60 @@ export type CameraView = {
   zoom?: number;
   detail?: boolean;
 };
-const rad = T.MathUtils.degToRad;
-const mix = T.MathUtils.lerp;
+export type Ambience = "day" | "dusk";
+export type StageOptions = { ambience?: Ambience; measures?: boolean };
 
+const rad = T.MathUtils.degToRad;
+
+const moods = {
+  day: { sky: 0xd9d3c5, stone: "#b4b5ae", sun: "#fff5e6", power: 2.7, rim: 0.5, fill: 0.7, environment: 0.85, ink: "#3c3527" },
+  dusk: { sky: 0x171914, stone: "#5a5446", sun: "#ffb566", power: 3.6, rim: 3.2, fill: 0.28, environment: 0.5, ink: "#e6cfa6" },
+};
+
+/** The configurator renderer: one WebGL buffer composited into the visible 2D canvas. */
 export class Showroom {
-  readonly renderer: T.WebGLRenderer;
+  readonly renderer = createRenderer(true);
   readonly scene = new T.Scene();
   readonly camera = new T.PerspectiveCamera(33, 1, 0.009, 120);
-  private sun = new T.DirectionalLight("#fff1d2", 3.1);
-  private environment: T.WebGLRenderTarget;
-  private floor: T.Mesh;
-  private architecture = new T.Group();
-  private lastEntranceFrame = "";
-  private stone: T.MeshStandardMaterial;
+  private sun = new T.DirectionalLight();
+  private rim = new T.DirectionalLight("#ffc58a");
+  private fill = new T.HemisphereLight("#fff6e6", "#85715b");
+  private environment = environmentMap(this.renderer);
+  private stone = new T.MeshStandardMaterial({ roughness: 0.88, metalness: 0.015 });
   private shadow = new T.ShadowMaterial({ opacity: 0.32, depthWrite: false });
-  private textures: T.Texture[] = [];
+  private floor = new T.Mesh<T.PlaneGeometry, T.Material>(new T.PlaneGeometry(90, 90), this.stone);
+  private texture?: T.Texture;
   private gate?: ReturnType<typeof buildIron>;
   private design?: GateDesign;
   private study?: ReturnType<typeof studyPart>;
   private dead = false;
   readonly ready: Promise<void>;
 
-  constructor(
-    private entrance: boolean,
-    invalidate: () => void = () => {},
-  ) {
-    this.renderer = new T.WebGLRenderer({
-      antialias: true,
-      alpha: true,
-      powerPreference: "high-performance",
-      preserveDrawingBuffer: false,
-    });
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = T.PCFShadowMap;
-    this.renderer.toneMapping = T.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.04;
-    const environment = new RoomEnvironment();
-    const pmrem = new T.PMREMGenerator(this.renderer);
-    this.environment = pmrem.fromScene(environment, 0.03);
-    pmrem.dispose();
-    environment.dispose();
+  constructor() {
     this.scene.environment = this.environment.texture;
-    this.scene.environmentIntensity = entrance ? 1.05 : 0.78;
     this.sun.position.set(-4.3, 4.6, 4.1);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(1024, 1024);
     this.sun.shadow.bias = -0.00015;
     this.sun.shadow.normalBias = 0.003;
     this.sun.shadow.radius = 2;
-    this.scene.add(
-      this.sun,
-      this.sun.target,
-      new T.HemisphereLight("#fff6e6", "#85715b", entrance ? 1.25 : 0.62),
-    );
-    this.stone = new T.MeshStandardMaterial({
-      color: "#c8bfaa",
-      roughness: 0.88,
-      metalness: 0.015,
-    });
-    this.floor = new T.Mesh(
-      new T.PlaneGeometry(90, entrance ? 12 : 90),
-      this.stone,
-    );
+    this.rim.position.set(4, 2.4, -3.4);
     this.floor.rotation.x = -Math.PI / 2;
-    this.floor.position.y = entrance ? -0.04 : -0.003;
+    this.floor.position.y = -0.003;
     this.floor.receiveShadow = true;
-    this.scene.add(this.floor, this.architecture);
-    const loader = new T.TextureLoader();
-    const load = async (url: string, apply: (texture: T.Texture) => void) => {
-      const texture = await loader.loadAsync(url);
-      if (this.dead) {
-        texture.dispose();
-        return;
-      }
-      this.textures.push(texture);
-      texture.colorSpace = T.SRGBColorSpace;
-      apply(texture);
-      invalidate();
-    };
-    const textures = [
-      load("/showroom/limestone.webp", (tex) => {
-        tex.wrapS = tex.wrapT = T.RepeatWrapping;
-        tex.repeat.set(62, entrance ? 8 : 62);
-        tex.anisotropy = Math.min(
-          8,
-          this.renderer.capabilities.getMaxAnisotropy(),
-        );
-        this.stone.map = tex;
-        this.stone.bumpMap = tex;
+    this.scene.add(this.sun, this.sun.target, this.rim, this.fill, this.floor);
+    this.ready = loadTexture("/showroom/limestone.webp")
+      .then((texture) => {
+        if (this.dead) return texture.dispose();
+        texture.wrapS = texture.wrapT = T.RepeatWrapping;
+        texture.repeat.set(62, 62);
+        texture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+        this.texture = texture;
+        this.stone.map = this.stone.bumpMap = texture;
         this.stone.bumpScale = 0.002;
         this.stone.needsUpdate = true;
-      }),
-    ];
-    if (entrance)
-      textures.push(
-        load("/showroom/villa-hd.webp", (tex) => {
-          const image = tex.image as HTMLImageElement;
-          const plate = new T.Mesh(
-            new T.PlaneGeometry(image.naturalWidth / image.naturalHeight, 1),
-            new T.MeshBasicMaterial({ map: tex, toneMapped: false }),
-          );
-          plate.name = "villa";
-          this.architecture.add(plate);
-        }),
-      );
-    this.ready = Promise.allSettled(textures).then(() => {});
+      })
+      .catch(() => {});
   }
 
   setDesign(design: GateDesign) {
@@ -137,143 +85,61 @@ export class Showroom {
       far: reach * 5 + 12,
     });
     this.sun.shadow.camera.updateProjectionMatrix();
-    if (this.entrance && !this.architecture.getObjectByName("prag"))
-      this.buildThreshold(this.gate.width);
   }
-  private buildThreshold(width: number) {
-    const sill = new T.Group();
-    sill.name = "prag";
-    this.architecture.add(sill);
-    const mat = this.stone.clone();
-    mat.color.set("#928371");
-    void this.ready.then(() => {
-      if (this.dead || !this.stone.map) return;
-      const map = this.stone.map.clone();
-      map.repeat.set(1, 1);
-      this.textures.push(map);
-      mat.map = map;
-      mat.bumpMap = map;
-      mat.bumpScale = 0.004;
-      mat.needsUpdate = true;
-    });
-    function block(
-      w: number,
-      h: number,
-      d: number,
-      x: number,
-      y: number,
-      z: number,
-    ) {
-      const o = new T.Mesh(new RoundedBoxGeometry(w, h, d, 1, 0.005), mat);
-      o.position.set(x, y, z);
-      o.castShadow = o.receiveShadow = true;
-      sill.add(o);
-    }
-    for (const sign of [-1, 1]) {
-      const x = sign * (width / 2 + 0.24);
-      for (let j = 0; j < 7; j++)
-        block(0.385, 0.259, 0.46, x, j * 0.264 + 0.13, -0.09);
-      block(0.437, 0.082, 0.512, x, 1.885, -0.09);
-    }
 
-  }
   private size(w: number, h: number) {
     w = Math.max(1, Math.round(w));
     h = Math.max(1, Math.round(h));
-    if (
-      this.renderer.domElement.width !== w ||
-      this.renderer.domElement.height !== h
-    )
+    if (this.renderer.domElement.width !== w || this.renderer.domElement.height !== h)
       this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.fov = 33;
     this.camera.clearViewOffset();
     this.camera.up.set(0, 1, 0);
   }
-  private surface(photo: boolean) {
-    this.floor.material = photo || this.entrance ? this.shadow : this.stone;
-    this.renderer.setClearColor(
-      photo || this.entrance ? 0x000000 : 0xd9d3c5,
-      photo || this.entrance ? 0 : 1,
-    );
-    this.scene.fog =
-      photo || this.entrance ? null : new T.Fog(0xd9d3c5, Math.max(12,(this.gate?.width ?? 4)*3), 55);
+
+  private surface(photo: boolean, ambience: Ambience) {
+    // Photographs are always lit as daylight so the composite stays believable.
+    const mood = moods[photo ? "day" : ambience];
+    this.sun.color.set(mood.sun);
+    this.sun.intensity = mood.power;
+    this.rim.intensity = mood.rim;
+    this.fill.intensity = mood.fill;
+    this.scene.environmentIntensity = mood.environment;
+    this.stone.color.set(mood.stone);
+    this.floor.material = photo ? this.shadow : this.stone;
+    this.renderer.setClearColor(photo ? 0x000000 : mood.sky, photo ? 0 : 1);
+    this.scene.fog = photo ? null : new T.Fog(mood.sky, Math.max(12, (this.gate?.width ?? 4) * 3), 55);
   }
-  drawEntrance(w: number, h: number, progress: number, time = 0) {
-    if (!this.gate) return;
-    const shadowFrame = `${w}/${h}/${progress}`;
-    this.renderer.shadowMap.autoUpdate = false;
-    if (shadowFrame !== this.lastEntranceFrame) {
-      this.renderer.shadowMap.needsUpdate = true;
-      this.lastEntranceFrame = shadowFrame;
-    }
-    this.size(w, h);
-    this.surface(false);
-    const t = T.MathUtils.smoothstep(progress, 0, 0.81),
-      forward = T.MathUtils.smoothstep(progress, 0.1, 1);
-    this.gate.open(t);
-    const portrait = this.camera.aspect < 1.1;
-    this.camera.fov = 46;
-    const startDistance = Math.max(4.65, 5.35 / (2 * Math.tan(rad(23)) * this.camera.aspect));
-    const cameraDrift = Math.sin(time * 0.32);
-    this.camera.position.set(
-      mix(portrait ? 0.1 : 0.22, 0.15, forward) + cameraDrift * 0.07,
-      mix(1.48, 1.52, forward),
-      mix(startDistance, -1.15, forward) + Math.sin(time * 0.24) * 0.12,
-    );
-    this.camera.lookAt(
-      mix(0.05, 0, forward) + cameraDrift * 0.025,
-      mix(1.48 + startDistance * 0.046, 1.32, forward),
-      mix(0, -6, forward),
-    );
-    const villa = this.architecture.getObjectByName("villa");
-    if (villa instanceof T.Mesh) {
-      const height = 2 * (startDistance + 14) * Math.tan(rad(23));
-      const baseScale = height * Math.max(1, this.camera.aspect / villa.geometry.parameters.width) * 1.12;
-      villa.scale.setScalar(baseScale);
-      villa.position.set(-0.45, 1.48 + (startDistance + 14) * 0.046, -14);
-    }
-    this.camera.updateProjectionMatrix();
-    this.renderer.render(this.scene, this.camera);
-  }
+
   private compose(
     w: number,
     h: number,
     view: CameraView,
     photo: boolean,
-    placement?: Placement,
+    placement: Placement | undefined,
+    options: StageOptions,
   ) {
     const gate = this.gate!;
     this.size(w, h);
-    this.surface(photo);
+    this.surface(photo, options.ambience ?? "day");
     gate.open(view.open ?? 0);
     const aspect = w / h,
       fov = rad(33),
-      openSlide =
-        this.design?.mechanism === "slide" && this.design.product !== "fence"
-          ? (view.open ?? 0)
-          : 0;
+      openSlide = this.design?.mechanism === "slide" && this.design.product !== "fence" ? (view.open ?? 0) : 0;
     const span = gate.width * (1 + 0.96 * openSlide);
     let distance =
-      Math.max(
-        span / (2 * Math.tan(fov / 2) * aspect),
-        gate.height / (2 * Math.tan(fov / 2)),
-      ) * 1.24;
+      Math.max(span / (2 * Math.tan(fov / 2) * aspect), (gate.height * 1.12) / (2 * Math.tan(fov / 2))) *
+      (options.measures ? 1.36 : 1.24);
     let target = new T.Vector3((span - gate.width) / 2, gate.height * 0.5, 0);
     let yaw = rad(view.yaw),
       pitch = rad(view.pitch);
     if (photo && placement) {
-      distance =
-        gate.width / ((2 * Math.tan(fov / 2) * aspect * placement.size) / 100);
+      distance = gate.width / ((2 * Math.tan(fov / 2) * aspect * placement.size) / 100);
       target = new T.Vector3(0, gate.height * 0.46, 0);
     } else if (view.detail) {
-      const isGate =
-        this.design?.product !== "fence" && this.design?.mechanism !== "slide";
-      target = new T.Vector3(
-        isGate ? 0.105 : -gate.width / 2,
-        isGate ? gate.height * 0.51 : gate.height,
-        0.035,
-      );
+      const isGate = this.design?.product !== "fence" && this.design?.mechanism !== "slide";
+      target = new T.Vector3(isGate ? 0.105 : -gate.width / 2, isGate ? gate.height * 0.51 : gate.height, 0.035);
       distance = 0.69 / Math.min(1, aspect);
       yaw += 0.23;
       pitch += 0.045;
@@ -281,20 +147,13 @@ export class Showroom {
         const pivot = gate.width / 2 - 0.065;
         target
           .sub(new T.Vector3(pivot, 0, 0))
-          .applyAxisAngle(
-            new T.Vector3(0, 1, 0),
-            -(view.open ?? 0) * Math.PI * 0.49,
-          )
+          .applyAxisAngle(new T.Vector3(0, 1, 0), -(view.open ?? 0) * Math.PI * 0.49)
           .add(new T.Vector3(pivot, 0, 0));
       }
     }
     if (!photo) distance /= view.zoom ?? 1;
     this.camera.position
-      .set(
-        Math.sin(yaw) * Math.cos(pitch),
-        Math.sin(pitch),
-        Math.cos(yaw) * Math.cos(pitch),
-      )
+      .set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
       .multiplyScalar(distance)
       .add(target);
     this.camera.lookAt(target);
@@ -303,51 +162,90 @@ export class Showroom {
       this.camera.rotateZ(-rad(placement.tilt));
       this.camera.updateMatrixWorld();
       const ground = new T.Vector3().project(this.camera);
-      this.camera.projectionMatrix.elements[8] +=
-        ground.x - (placement.x / 50 - 1);
-      this.camera.projectionMatrix.elements[9] +=
-        ground.y - (1 - placement.y / 50);
-      this.camera.projectionMatrixInverse
-        .copy(this.camera.projectionMatrix)
-        .invert();
+      this.camera.projectionMatrix.elements[8] += ground.x - (placement.x / 50 - 1);
+      this.camera.projectionMatrix.elements[9] += ground.y - (1 - placement.y / 50);
+      this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
     }
+    this.camera.updateMatrixWorld();
   }
+
   drawStudio(
     target: HTMLCanvasElement,
     view: CameraView,
     photo: PropertyPhoto | null,
     placement: Placement,
+    options: StageOptions = {},
   ) {
     const ctx = target.getContext("2d");
     if (!ctx || !this.gate) return;
-    const fit = photo
-      ? Math.min(target.width / photo.width, target.height / photo.height)
-      : 1;
+    const fit = photo ? Math.min(target.width / photo.width, target.height / photo.height) : 1;
     const w = photo ? Math.round(photo.width * fit) : target.width,
       h = photo ? Math.round(photo.height * fit) : target.height;
     const x = (target.width - w) / 2,
       y = (target.height - h) / 2;
-    this.compose(w, h, view, !!photo, placement);
+    this.compose(w, h, view, !!photo, placement, options);
     this.renderer.render(this.scene, this.camera);
     ctx.resetTransform();
     ctx.clearRect(0, 0, target.width, target.height);
     if (photo) ctx.drawImage(photo.source, x, y, w, h);
     ctx.drawImage(this.renderer.domElement, x, y, w, h);
+    if (!photo && options.measures && !view.detail) this.measure(ctx, target, options.ambience ?? "day");
   }
+
+  /** Dimension lines projected from model space onto the finished drawing. */
+  private measure(ctx: CanvasRenderingContext2D, target: HTMLCanvasElement, ambience: Ambience) {
+    const gate = this.gate!,
+      design = this.design!;
+    const scale = target.width / Math.max(1, target.clientWidth);
+    const screen = (x: number, y: number) => {
+      const p = new T.Vector3(x, y, 0.07).project(this.camera);
+      return [((p.x + 1) / 2) * target.width, ((1 - p.y) / 2) * target.height] as const;
+    };
+    const half = gate.width / 2;
+    const sections = design.product === "fence" ? gate.sections.length : 1;
+    ctx.save();
+    ctx.strokeStyle = ctx.fillStyle = moods[ambience].ink;
+    ctx.lineWidth = scale;
+    ctx.font = `700 ${12 * scale}px "Manrope Variable", sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const rule = (a: readonly [number, number], b: readonly [number, number], label: string) => {
+      const angle = Math.atan2(b[1] - a[1], b[0] - a[0]);
+      const nx = -Math.sin(angle) * 5 * scale,
+        ny = Math.cos(angle) * 5 * scale;
+      ctx.beginPath();
+      ctx.moveTo(...a);
+      ctx.lineTo(...b);
+      for (const [px, py] of [a, b]) {
+        ctx.moveTo(px - nx, py - ny);
+        ctx.lineTo(px + nx, py + ny);
+      }
+      ctx.stroke();
+      const mx = (a[0] + b[0]) / 2,
+        my = (a[1] + b[1]) / 2,
+        width = ctx.measureText(label).width + 16 * scale;
+      ctx.save();
+      ctx.fillStyle = ambience === "day" ? "#f5f2eb" : "#232620";
+      ctx.fillRect(mx - width / 2, my - 11 * scale, width, 22 * scale);
+      ctx.restore();
+      ctx.fillText(label, mx, my);
+    };
+    rule(screen(-half, -0.16), screen(half, -0.16), `${design.width * sections} cm`);
+    rule(screen(-half - 0.2, 0), screen(-half - 0.2, gate.height), `${design.height} cm`);
+    ctx.restore();
+  }
+
   pick(u: number, v: number) {
     if (!this.gate || this.design?.product !== "fence") return null;
     const ray = new T.Raycaster();
     ray.setFromCamera(new T.Vector2(u * 2 - 1, 1 - v * 2), this.camera);
-    const hit = ray.ray.intersectPlane(
-      new T.Plane(new T.Vector3(0, 0, 1), 0),
-      new T.Vector3(),
-    );
+    const hit = ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 0, 1), 0), new T.Vector3());
     if (!hit || hit.y < 0 || hit.y > this.gate.height) return null;
-    const i = Math.floor(
-      (hit.x / this.gate.width + 0.5) * this.gate.sections.length,
-    );
+    const i = Math.floor((hit.x / this.gate.width + 0.5) * this.gate.sections.length);
     return i >= 0 && i < this.gate.sections.length ? i : null;
   }
+
+  /** Renders one catalogue part; used to regenerate the thumbnails in public/showroom. */
   renderPart(kind: Part) {
     if (this.gate) this.gate.root.visible = false;
     if (this.study) {
@@ -360,36 +258,26 @@ export class Showroom {
     const center = box.getCenter(new T.Vector3()),
       size = box.getSize(new T.Vector3());
     this.size(224, 176);
-    this.surface(true);
+    this.surface(true, "day");
     this.floor.visible = false;
     this.camera.position
       .copy(center)
-      .add(
-        new T.Vector3(0.36, 0.2, 1)
-          .normalize()
-          .multiplyScalar(Math.max(size.y, size.x / 1.27) * 2.22),
-      );
+      .add(new T.Vector3(0.36, 0.2, 1).normalize().multiplyScalar(Math.max(size.y, size.x / 1.27) * 2.22));
     this.camera.lookAt(center);
     this.camera.updateProjectionMatrix();
     this.renderer.render(this.scene, this.camera);
   }
+
   dispose() {
     this.dead = true;
     this.gate?.dispose();
     this.study?.dispose();
     this.environment.dispose();
-    this.textures.forEach((t) => t.dispose());
-    this.architecture.traverse((o) => {
-      if (o instanceof T.Mesh) {
-        o.geometry.dispose();
-        o.material.dispose();
-      }
-    });
+    this.texture?.dispose();
     this.floor.geometry.dispose();
     this.stone.dispose();
     this.shadow.dispose();
     this.sun.shadow.dispose();
-    this.renderer.dispose();
-    this.renderer.forceContextLoss();
+    releaseRenderer(this.renderer);
   }
 }

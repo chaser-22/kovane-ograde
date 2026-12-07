@@ -47,7 +47,7 @@ export function PropertyPreview({ photo, onPhoto, placement, changePlacement }: 
       <p>Dodajte fotografiju kuće i postavite svoj 3D model na prilaz. Fotografija ostaje u vašem pregledaču.</p>
     </div>
     <div className="property-actions" aria-busy={loading}>
-      <label className="photo-upload button button-dark">
+      <label className="photo-upload button button-iron">
         <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => {
           const file = event.currentTarget.files?.[0];
           event.currentTarget.value = "";

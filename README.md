@@ -1,6 +1,6 @@
 # Kovane Ograde MNE
 
-Phase 1 is a Montenegrin-language website prototype. It includes a scroll-driven gate entrance, three design concepts, a Gate Studio and a copyable inquiry.
+Phase 1 is a Montenegrin-language website prototype built around one idea, **Beyond the Gate**: a gate that opens as you scroll, three design concepts, the path from sketch to steel, a Gate Studio and a copyable inquiry.
 
 ## Develop locally
 
@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. Use the existing checkout for development.
+Open http://localhost:3000.
 
 ```sh
 npm run typecheck
@@ -20,25 +20,48 @@ npm run build
 npm start
 ```
 
-## Edit the prototype
+## Page order and where to edit
 
-- Update collection and craftsmanship copy in `components/Portfolio.tsx` and the entrance copy in `components/Entrance.tsx`. Update page metadata in `app/layout.tsx`.
-- Replace the generated villa concept at `public/showroom/villa-hd.webp` with approved brand imagery when available. Regenerate the desktop and mobile WebP entrance posters for reduced motion and devices without WebGL.
-- Update the style and finish catalog in `lib/catalog.ts` and the 3D geometry in `lib/showroom/forge.ts`. Collection stills live in `public/showroom/`. Studio dimensions are for concept visualization.
-- Update the Instagram destination in `components/Portfolio.tsx` once the client confirms their contact details. The inquiry runs in the browser, copies text for manual sending, and uses no backend or persistent storage.
+`app/page.tsx` lists the sections in order. Styles live in `app/styles/`, with colour and type tokens in `base.css`.
+
+| Section | Copy and markup | 3D scene |
+| --- | --- | --- |
+| Header and mobile menu | `components/Header.tsx` | |
+| Entrance (hero) | `components/Entrance.tsx` | `lib/showroom/entrance.ts`, `masonry.ts` |
+| Manifest | `components/Manifest.tsx` | |
+| Collection (`#radovi`) | `components/Collection.tsx` | `lib/showroom/collection.ts` |
+| Craft (`#izrada`) | `components/Craft.tsx` | `lib/showroom/craft.ts` |
+| Beyond | `components/Beyond.tsx` | |
+| Studio (`#studio`) | `components/Studio.tsx`, `ModelViewport.tsx` | `lib/showroom/scene.ts` |
+| Inquiry (`#kontakt`) | `components/Inquiry.tsx` | |
+| Footer | `components/Footer.tsx` | |
+
+- **Contact:** the Instagram address and navigation list are in `components/Brand.tsx`. Add a phone or e-mail only after the client confirms it.
+- **Designs:** styles and finishes are in `lib/catalog.ts`; the shared gate geometry is in `lib/showroom/forge.ts`. Studio dimensions are for concept visualization.
+- **Page title and description:** `app/layout.tsx`.
+
+## Motion
+
+`lib/use-scene.ts` runs each scroll-driven 3D section: it creates the scene when the section is near, draws only while it is visible and lowers resolution on slow devices. Smooth scrolling (Lenis) and text and image reveals (GSAP) are in `components/Motion.tsx`, driven by `data-*` attributes in the markup.
+
+Visitors who prefer reduced motion get a still entrance, a three-card collection and a plain list of craft steps. The same layout is used if WebGL cannot start. Headlines and links do not depend on an animation to appear.
 
 ## Property visualization
 
-The Studio accepts JPG, PNG, and WebP files up to 15 MB, or you can use the built-in villa photograph. Position, scale, and tilt the concept on the photo. The file is decoded in the browser and stays in memory. Selecting **Pripremite upit za ovaj dizajn** carries the settings and an optional PNG export into the inquiry. Copy the inquiry and attach the downloaded PNG in an Instagram message.
+The Studio accepts JPG, PNG and WebP files up to 15 MB, or the built-in villa photograph. Position, scale and tilt the concept on the photo. The file is decoded in the browser and stays in memory. **Pripremite upit za ovaj dizajn** carries the settings and an optional PNG export into the inquiry, which copies text for manual sending. There is no backend and nothing is stored.
 
-The catalog and generated property and workshop scenes are illustrative. Replace them with client-approved materials before presenting them as actual work. The placement controls create a manually aligned visual approximation.
+## Assets
 
-## 3D showroom
+The gate geometry was authored for this project. The limestone texture and the Adriatic architectural and workshop photographs are AI-generated concept imagery. Three.js is MIT licensed; GSAP and Lenis are used under their own licences. Replace concepts with client-approved material before presenting anything as actual work.
 
-The entrance and Studio use the same metre-scale solid model and perspective camera. Scrolling rotates each gate leaf around its hinge and moves the camera through the opening. A slow camera move gives the photographic backdrop natural parallax while the entrance is visible. Reduced-motion visitors see a still composition. The Studio renders on demand using Three.js, physically based materials and WebGL 2 shadow maps. Devices without WebGL use the simplified Canvas 2D renderer in `lib/iron-model.ts`.
+| File in `public/showroom` | Used for |
+| --- | --- |
+| `villa-hd.webp` | Backdrop of the 3D entrance |
+| `entrance.webp`, `entrance-mobile.webp` | Entrance still shown while 3D loads, for reduced motion and without WebGL |
+| `concept-*.webp` | Style thumbnails and the still collection |
+| `limestone.webp` | Stone texture |
+| `part-*.webp` | Studio element buttons |
 
-In **Dizajn**, choose a gate or assemble up to four fence panels. Select a panel to edit its style and ornament individually. **Elementi** offers post caps and scroll or diamond inserts. Drag the model or use the camera sliders to inspect it. **Fotografija** places the current model on a local property image. Drag to position, adjust scale and viewing angle, and prepare the inquiry to download the composed PNG.
+To re-capture the two entrance stills after changing the scene, use the `window.__entrance` handle available in development: call `resize(1920, 1080)` (or `780, 1688`), `render(...)`, then `canvas.toDataURL("image/webp")` in the same task.
 
-### Showroom assets
-
-The gate geometry in `lib/showroom/forge.ts` was authored for this project. The entrance, Studio and property compositor share these meshes. Thumbnails and entrance posters in `public/showroom` were rendered from the same kit. Three.js and its geometry and lighting helpers are MIT licensed. The limestone texture and Adriatic architectural and workshop images are original AI-generated concept imagery. The residence is a depth-positioned photographic backdrop. Replace concepts with client-approved assets before representing actual installations.
+The screenshots in `docs/showroom` show the earlier design.

@@ -1,19 +1,32 @@
-import { CinematicHero, Header } from "../components/Entrance";
-import { Collection, Craftsmanship, Footer, PropertyTour } from "../components/Portfolio";
-import { StudioAndInquiry } from "../components/Studio";
+import { Beyond } from "../components/Beyond";
+import { Collection } from "../components/Collection";
+import { Craft } from "../components/Craft";
+import { Cursor } from "../components/Cursor";
+import { Entrance } from "../components/Entrance";
+import { Footer } from "../components/Footer";
+import { Header } from "../components/Header";
+import { StudioAndInquiry } from "../components/Inquiry";
+import { Manifest } from "../components/Manifest";
+import { Motion } from "../components/Motion";
 
 export default function Home() {
-  return <div id="vrh">
-    <a className="skip-link" href="#sadrzaj">Preskočite na sadržaj</a>
-    <Header />
-    <main id="sadrzaj">
-      <CinematicHero />
-      <StudioAndInquiry>
-        <PropertyTour />
+  return (
+    <div id="vrh">
+      <a className="skip-link" href="#sadrzaj">
+        Preskočite na sadržaj
+      </a>
+      <Header />
+      <main id="sadrzaj" tabIndex={-1}>
+        <Entrance />
+        <Manifest />
         <Collection />
-        <Craftsmanship />
-      </StudioAndInquiry>
-    </main>
-    <Footer />
-  </div>;
+        <Craft />
+        <Beyond />
+        <StudioAndInquiry />
+      </main>
+      <Footer />
+      <Cursor />
+      <Motion />
+    </div>
+  );
 }
