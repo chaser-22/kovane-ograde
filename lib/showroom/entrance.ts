@@ -1,6 +1,7 @@
 import * as T from "three";
+import { concept } from "../catalog";
 import type { LiveScene, SceneFrame } from "../use-scene";
-import { buildIron, signature } from "./forge";
+import { buildIron } from "./forge";
 import {
   createDust,
   createPipeline,
@@ -100,8 +101,7 @@ export class EntranceScene implements LiveScene {
     this.portrait = portrait;
     this.clearGate();
     // Narrow screens get a taller, tighter leaf so the ironwork stays legible.
-    const design = portrait ? { ...signature, width: 262, height: 204 } : signature;
-    this.gate = buildIron(design);
+    this.gate = buildIron(concept("classic", "black", portrait ? 262 : 380, portrait ? 204 : 180, "sphere"));
     this.masonry = entranceMasonry(this.gate.width, this.gate.height, this.stone);
     this.scene.add(this.gate.root, this.masonry);
     this.opened = -1;

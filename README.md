@@ -33,14 +33,31 @@ npm start
 | Collection (`#radovi`) | `components/Collection.tsx` | `lib/showroom/collection.ts` |
 | Craft (`#izrada`) | `components/Craft.tsx` | `lib/showroom/craft.ts` |
 | Beyond | `components/Beyond.tsx` | |
-| Studio (`#studio`) | `components/Studio.tsx`, `ModelViewport.tsx` | `lib/showroom/scene.ts` |
+| Studio (`#studio`) | `components/Studio.tsx`, `components/studio/` | `lib/showroom/scene.ts` |
 | Inquiry (`#kontakt`) | `components/Inquiry.tsx` | |
 | Footer | `components/Footer.tsx` | |
 
 - **Contact:** phone, e-mail, address and Instagram are in `lib/company.ts`; every part of the page and the search-engine data in `app/layout.tsx` read from it. The share image, `app/opengraph-image.png`, has the name, services and town drawn into it, so replace it if those change.
 - **Logo:** `public/brand/monte-kov.webp` on the page; `app/icon.png` and `app/apple-icon.png` for browser and phone icons.
-- **Designs:** styles and finishes are in `lib/catalog.ts`; the shared gate geometry is in `lib/showroom/forge.ts`. Studio dimensions are for concept visualization.
+- **Designs:** products, styles, finishes, parts, size limits and the rules for what fits what are in `lib/catalog.ts` (see below); the shared gate geometry is in `lib/showroom/forge.ts`.
 - **Page title and description:** `app/layout.tsx`.
+
+## Gate Studio
+
+A visitor picks one of four products and only sees the choices that belong to it:
+
+| Product | Its own choices |
+| --- | --- |
+| Kolska kapija (driveway gate) | Swing or sliding; size |
+| Pješačka kapija (pedestrian gate) | Hinge side; size |
+| Ograda (fence) | 1–6 fields, on the ground or on a low wall; no handle, hinges, opening or top crest |
+| Komplet ulaz (complete entrance) | Both gates in one line with 0–2 fence fields each side, optionally on a wall |
+
+By style: **Klasična** offers bar tips, ornaments, bronze rings and (gates only) a crest; **Moderna** offers vertical or horizontal bars and simple ornaments; **Privatnost** is solid slats, so it offers only the gap between them. Upright bars can also be changed one at a time by tapping them on the model.
+
+`rules()` in `lib/catalog.ts` decides which controls appear and `resolve()` drops anything that does not fit before the model is built. **To change what the firm offers, edit that file only.** The products, parts and size limits there are assumptions for the concept visualization and need the firm's confirmation.
+
+**Kopiraj link** puts the whole design into the address (`#dizajn=…`), so it can be sent in a message and reopened. Nothing is stored on a server.
 
 ## Motion
 
@@ -50,7 +67,7 @@ Visitors who prefer reduced motion get a still entrance, a three-card collection
 
 ## Property visualization
 
-The Studio accepts JPG, PNG and WebP files up to 15 MB, or the built-in villa photograph. Position, scale and tilt the concept on the photo. The file is decoded in the browser and stays in memory. **Pripremite upit za ovaj dizajn** carries the settings and an optional PNG export into the inquiry. The inquiry opens the visitor's own e-mail app with the message filled in, or copies the text; a PNG has to be attached by hand. There is no backend and nothing is stored.
+The Studio's **Na kući** tab accepts JPG, PNG and WebP files up to 15 MB, or the built-in villa photograph. Drag the concept into place, pinch or use the slider to size it, and keep changing the design while looking at the photo. The file is decoded in the browser and stays in memory. **Zatražite ponudu** carries the full specification, a link to the design and an optional PNG into the inquiry. The inquiry opens the visitor's own e-mail app with the message filled in, or copies the text; a PNG has to be attached by hand. There is no backend and nothing is stored.
 
 ## Assets
 
@@ -62,7 +79,6 @@ The logo was supplied by the firm. The gate geometry and the service drawings we
 | `entrance.webp`, `entrance-mobile.webp` | Entrance still shown while 3D loads, for reduced motion and without WebGL |
 | `concept-*.webp` | Style thumbnails and the still collection |
 | `limestone.webp` | Stone texture |
-| `part-*.webp` | Studio element buttons |
 
 To re-capture the two entrance stills after changing the scene, use the `window.__entrance` handle available in development: call `resize(1920, 1080)` (or `780, 1688`), `render(...)`, then `canvas.toDataURL("image/webp")` in the same task.
 

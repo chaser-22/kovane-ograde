@@ -1,164 +1,256 @@
 "use client";
 
-import Image from "next/image";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import {
-  barProfiles,
-  barWidths,
+  applyStyle,
+  barIds,
+  decodeDesign,
   defaultDesign,
-  describeGate,
-  fencePanels,
-  finishes,
-  mechanisms,
-  memberCount as countMembers,
-  ornamentCount as countOrnaments,
-  postCaps,
-  products,
-  styles,
-  type BarProfile,
+  describe,
+  encodeDesign,
+  resolve,
+  rules,
+  summary,
+  type Design,
   type Finish,
-  type GateDesign,
   type GateStyle,
   type Member,
-  type Motif,
-  type Panel,
 } from "../lib/catalog";
-import { buildModel } from "../lib/iron-model";
-import { previewPng, type PropertyPhoto } from "../lib/property-photo";
+import { getLenis } from "../lib/motion";
+import { defaultPlacement, type PropertyPhoto } from "../lib/property-photo";
 import type { Ambience } from "../lib/showroom/scene";
 import { Arrow } from "./Brand";
-import { defaultPlacement, defaultView, ModelViewport, type StageCapture } from "./ModelViewport";
-import { PropertyPreview } from "./PropertyPreview";
+import { Tool } from "./studio/icons";
+import { Basics, Details, House, Look, type Edit } from "./studio/panels";
+import { BarCard, defaultView, resizeBy, Stage, views, zoomBy, type Capture } from "./studio/Stage";
 
-export type QuoteSelection = { design: GateDesign; image: string | null; still: string | null };
-const modes = ["Dizajn", "Elementi", "Fotografija"] as const;
-type Mode = (typeof modes)[number];
+export type QuoteSelection = {
+  summary: string;
+  details: string;
+  /** Reopens this exact design in the Studio. */
+  link: string;
+  image: string | null;
+  still: string | null;
+};
 
-function ElementIcon({ kind }: { kind: keyof typeof postCaps | "none" | "scroll" | "diamond" }) {
-  return <Image alt="" width={86} height={60} src={`/showroom/part-${kind}.webp`} />;
+const tabs = [
+  { id: "basics", name: "Osnovno" },
+  { id: "look", name: "Izgled" },
+  { id: "details", name: "Detalji" },
+  { id: "house", name: "Na kući" },
+] as const;
+type Tab = (typeof tabs)[number]["id"];
+
+type History = { past: Design[]; present: Design; future: Design[]; group: string; at: number };
+type Action =
+  | { type: "change"; update: (design: Design) => Design; group?: string; at: number }
+  | { type: "undo" }
+  | { type: "redo" };
+
+function remember(state: History, action: Action): History {
+  if (action.type === "undo") {
+    const present = state.past.at(-1);
+    if (!present) return state;
+    return { past: state.past.slice(0, -1), present, future: [state.present, ...state.future], group: "", at: 0 };
+  }
+  if (action.type === "redo") {
+    const [present, ...future] = state.future;
+    if (!present) return state;
+    return { past: [...state.past, state.present], present, future, group: "", at: 0 };
+  }
+  const present = action.update(state.present);
+  if (JSON.stringify(present) === JSON.stringify(state.present)) return state;
+  // Dragging a slider is one step to undo, not fifty.
+  const merge = action.group && action.group === state.group && action.at - state.at < 900;
+  const past = merge ? state.past : [...state.past.slice(-59), state.present];
+  return { past, present, future: [], group: action.group ?? "", at: action.at };
 }
 
-function Dimension({
-  label,
-  value,
-  min,
-  max,
-  onChange,
-}: {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  onChange: (value: number) => void;
-}) {
-  return (
-    <label className="dimension">
-      <span>
-        {label}{" "}
-        <output>
-          {value}
-          <small> cm</small>
-        </output>
-      </span>
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step="5"
-        value={value}
-        aria-label={label}
-        aria-valuetext={`${value} centimetara`}
-        style={{ "--fill": `${((value - min) / (max - min)) * 100}%` } as React.CSSProperties}
-        onChange={(event) => onChange(event.currentTarget.valueAsNumber)}
-      />
-      <span className="range-limits">
-        <small>{min}</small>
-        <small>{max}</small>
-      </span>
-    </label>
-  );
-}
+const scrollTo = (top: number) => {
+  const lenis = getLenis();
+  if (lenis) lenis.scrollTo(top, { immediate: true, force: true });
+  else window.scrollTo(0, top);
+};
+
+const linkFor = (design: Design) => `${location.origin}${location.pathname}#dizajn=${encodeDesign(design)}`;
 
 export function GateStudio({ onQuote }: { onQuote: (selection: QuoteSelection) => void }) {
-  const [design, setDesign] = useState(defaultDesign);
-  const [photo, setPhoto] = useState<PropertyPhoto | null>(null);
+  const [history, dispatch] = useReducer(remember, {
+    past: [],
+    present: defaultDesign,
+    future: [],
+    group: "",
+    at: 0,
+  });
+  const design = history.present;
+  const [tab, setTab] = useState<Tab>("basics");
   const [view, setView] = useState(defaultView);
-  const [placement, setPlacement] = useState(defaultPlacement);
-  const [mode, setMode] = useState<Mode>("Dizajn");
-  const [selected, setSelected] = useState(0);
   const [ambience, setAmbience] = useState<Ambience>("day");
   const [measures, setMeasures] = useState(false);
-  const [memberIndex, setMemberIndex] = useState(1);
-  const [ornamentIndex, setOrnamentIndex] = useState(0);
-  const [error, setError] = useState("");
-  const stage = useRef<HTMLDivElement>(null);
-  const capture = useRef<StageCapture | null>(null);
-  const model = useMemo(() => buildModel(design), [design]);
-  const options = useMemo(() => ({ ambience, measures }), [ambience, measures]);
+  const [sizing, setSizing] = useState(false);
+  const [photo, setPhoto] = useState<PropertyPhoto | null>(null);
+  const [placement, setPlacement] = useState(defaultPlacement);
+  const [onHouse, setOnHouse] = useState(false);
+  const [barId, setBarId] = useState<string | null>(null);
+  const [status, setStatus] = useState("");
+  const [manualLink, setManualLink] = useState("");
+  const capture = useRef<Capture | null>(null);
+  const tabList = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const sizingTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const fence = design.product === "fence";
-  const panels = fencePanels(design);
-  const panel = fence ? panels[selected] : design;
-  const ornamentCount = countOrnaments(design);
-  const slot = fence ? Math.min(ornamentIndex, ornamentCount) : 0;
-  const privacy = panel.style === "privacy";
-  const memberCount = countMembers(design, panel);
-  const number = Math.min(memberIndex, memberCount);
-  const memberKey = `${panel.style}-${number}`;
-  const member = panel.members?.[memberKey] ?? {};
-  const photoMode = mode === "Fotografija" && !!photo;
-  const open = (view.open ?? 0) > 0.5;
+  const build = useMemo(() => resolve(design), [design]);
+  const ids = useMemo(() => barIds(build), [build]);
+  const selected = barId && ids.includes(barId) ? barId : null;
+  const gate = rules(design).gate;
+  const house = onHouse && !!photo;
+  const open = gate && view.open > 0.5;
+  const camera = useMemo(() => (gate ? view : { ...view, open: 0 }), [gate, view]);
+  const angle = view.detail
+    ? "close"
+    : (["front", "angle"] as const).find((key) => views[key].yaw === view.yaw && views[key].pitch === view.pitch);
+
+  const edit: Edit = (change, group) => {
+    setStatus("");
+    setManualLink("");
+    dispatch({
+      type: "change",
+      update: typeof change === "function" ? change : (current) => ({ ...current, ...change }),
+      group,
+      at: Date.now(),
+    });
+  };
 
   // The collection section can hand a concept straight to the Studio.
   useEffect(() => {
     function preset(event: Event) {
       const { style, finish } = (event as CustomEvent<{ style: GateStyle; finish: Finish }>).detail;
-      setDesign((current) => ({
-        ...current,
-        product: "gate",
-        style,
-        finish,
-        ornament: style === "classic",
-        ornaments: undefined,
-      }));
-      setMode("Dizajn");
-      setSelected(0);
+      dispatch({
+        type: "change",
+        update: (current) => ({ ...applyStyle(current, style), product: "drive", finish }),
+        at: Date.now(),
+      });
+      setTab("look");
+      setOnHouse(false);
     }
     window.addEventListener("studio:preset", preset);
     return () => window.removeEventListener("studio:preset", preset);
   }, []);
 
-  function editPanel(changes: Partial<Panel>) {
-    if (fence) {
-      setDesign({ ...design, panels: panels.map((item, i) => (i === selected ? { ...item, ...changes } : item)) });
-    } else setDesign({ ...design, ...changes });
+  // A shared link carries its design in the address.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    function openShared() {
+      const code = location.hash.match(/^#dizajn=([\w-]+)$/)?.[1];
+      const shared = code ? decodeDesign(code) : null;
+      if (!shared) return;
+      dispatch({ type: "change", update: () => shared, at: Date.now() });
+      // Wait for the sections above to take their height before scrolling.
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const grid = document.querySelector(".studio-grid");
+        if (grid) scrollTo(grid.getBoundingClientRect().top + window.scrollY);
+      }, 700);
+    }
+    const first = setTimeout(openShared, 0);
+    window.addEventListener("hashchange", openShared);
+    return () => {
+      clearTimeout(first);
+      clearTimeout(timer);
+      window.removeEventListener("hashchange", openShared);
+    };
+  }, []);
+
+  useEffect(() => () => clearTimeout(sizingTimer.current), []);
+
+  /** Dimension lines appear by themselves while a size is being changed. */
+  function showSizes() {
+    setSizing(true);
+    setOnHouse(false);
+    clearTimeout(sizingTimer.current);
+    sizingTimer.current = setTimeout(() => setSizing(false), 1800);
   }
 
-  function editMember(change: Member) {
-    editPanel({ members: { ...panel.members, [memberKey]: { ...member, ...change } } });
+  function go(next: Tab) {
+    setTab(next);
+    setBarId(null);
+    if (next === "house") setOnHouse(true);
+    // If the previous tab was scrolled, start the new one from its top.
+    requestAnimationFrame(() => {
+      const bar = tabList.current?.getBoundingClientRect(),
+        body = panel.current?.getBoundingClientRect();
+      if (bar && body && body.top < bar.bottom - 2) scrollTo(window.scrollY + body.top - bar.bottom);
+    });
+  }
+
+  function pick(id: string | null) {
+    const next = id && ids.includes(id) ? id : null;
+    setBarId(next);
+    if (next) {
+      setView((current) => ({ ...current, open: 0 }));
+      setOnHouse(false);
+    }
+  }
+
+  function editBar(id: string, change: Member) {
+    edit((current) => ({ ...current, members: { ...current.members, [id]: { ...current.members[id], ...change } } }));
   }
 
   function placePhoto(value: PropertyPhoto | null) {
     setPhoto(value);
     setPlacement(defaultPlacement);
-    if (value) stage.current?.scrollIntoView({ block: "nearest" });
+    setOnHouse(!!value);
+    setBarId(null);
   }
 
-  function requestQuote() {
+  function save() {
+    const data = capture.current?.picture(house ? photo : null);
+    if (!data) return setStatus("Slika se ne može sačuvati. Pokušajte ponovo.");
+    const link = document.createElement("a");
+    link.href = data;
+    link.download = "monte-kov-dizajn.png";
+    link.click();
+    setStatus("Preuzimanje slike je pokrenuto.");
+  }
+
+  async function share() {
+    const link = linkFor(design);
+    setManualLink("");
     try {
-      onQuote({
-        design,
-        image: photo ? (capture.current?.photo(photo) ?? previewPng(photo, placement, model, view)) : null,
-        still: capture.current?.thumbnail() ?? null,
-      });
-      setError("");
+      await navigator.clipboard.writeText(link);
+      setStatus("Link je kopiran. Ko ga otvori, vidjeće isti dizajn.");
     } catch {
-      setError("Prikaz se ne može sačuvati. Pokušajte ponovo ili uklonite fotografiju.");
+      setManualLink(link);
+      setStatus("Označite i kopirajte link.");
     }
   }
 
+  function requestQuote() {
+    onQuote({
+      summary: summary(design),
+      details: describe(design),
+      link: linkFor(design),
+      image: photo ? (capture.current?.picture(photo) ?? null) : null,
+      still: capture.current?.thumbnail() ?? null,
+    });
+  }
+
+  const next = tabs[tabs.findIndex((item) => item.id === tab) + 1];
+
   return (
-    <section id="studio" className="studio" data-theme="light" aria-labelledby="studio-title">
+    <section
+      id="studio"
+      className="studio"
+      data-theme="light"
+      aria-labelledby="studio-title"
+      onKeyDown={(event) => {
+        if (!(event.ctrlKey || event.metaKey) || event.target instanceof HTMLInputElement) return;
+        const key = event.key.toLowerCase();
+        if (key !== "z" && key !== "y") return;
+        event.preventDefault();
+        dispatch({ type: key === "y" || event.shiftKey ? "redo" : "undo" });
+      }}
+    >
       <div className="studio-head">
         <div>
           <p className="eyebrow">Studio kapija i ograda</p>
@@ -166,416 +258,228 @@ export function GateStudio({ onQuote }: { onQuote: (selection: QuoteSelection) =
             Dizajnirajte <em>svoju kapiju.</em>
           </h2>
         </div>
-        <p data-rise>Oblikujte kapiju ili ogradu. Zatim provjerite kako se uklapa u vaš prilaz na fotografiji kuće.</p>
+        <p data-rise>
+          Izaberite šta vam treba, isprobajte izgled i pogledajte ga pred svojom kućom. Nude se samo dijelovi koji na
+          taj proizvod zaista idu.
+        </p>
       </div>
       <div className="studio-grid">
         <div className="studio-stage">
-          <div className="stage-frame" ref={stage} data-ambience={photoMode ? "day" : ambience}>
-            <div className="stage-top">
-              <span>{photoMode ? "Na fotografiji" : "3D model"}</span>
-              <span>
-                {fence ? "Ograda" : "Kapija"} · {design.width * (fence ? panels.length : 1)} × {design.height} cm
-              </span>
-            </div>
-            <ModelViewport
-              panelCount={fence ? panels.length : 0}
-              onSelect={(index) => {
-                setSelected(index);
-                setMode("Elementi");
-              }}
-              design={design}
-              capture={capture}
-              model={model}
-              view={view}
-              changeView={setView}
-              photo={photoMode ? photo : null}
-              placement={placement}
-              changePlacement={setPlacement}
-              description={describeGate(design)}
-              options={options}
-            />
-            <div className="stage-tools">
-              {!fence && (
-                <button type="button" className="chip chip-strong" onClick={() => setView({ ...view, open: open ? 0 : 1 })}>
-                  {open ? "Zatvorite kapiju" : "Otvorite kapiju"}
-                </button>
-              )}
-              {!photoMode && (
-                <>
-                  <button type="button" className="chip" aria-pressed={measures} onClick={() => setMeasures(!measures)}>
-                    Mjere
-                  </button>
-                  <span className="chip-group" role="group" aria-label="Ambijent">
-                    {(["day", "dusk"] as const).map((value) => (
-                      <button
-                        key={value}
-                        type="button"
-                        className="chip"
-                        aria-pressed={ambience === value}
-                        onClick={() => setAmbience(value)}
-                      >
-                        {value === "day" ? "Dan" : "Veče"}
-                      </button>
-                    ))}
+          <Stage
+            capture={capture}
+            build={build}
+            selected={selected}
+            view={camera}
+            changeView={setView}
+            photo={house ? photo : null}
+            placement={placement}
+            changePlacement={setPlacement}
+            ambience={ambience}
+            measures={measures || sizing}
+            onPick={pick}
+            description={summary(design)}
+            title={summary(design)}
+            corner={
+              <>
+                {photo && (
+                  <span className="chip-group" role="group" aria-label="Pozadina prikaza">
+                    <button type="button" className="chip" aria-pressed={!house} onClick={() => setOnHouse(false)}>
+                      3D model
+                    </button>
+                    <button type="button" className="chip" aria-pressed={house} onClick={() => setOnHouse(true)}>
+                      Moja kuća
+                    </button>
                   </span>
-                </>
-              )}
-              <button type="button" className="chip chip-reset" onClick={() => setView(defaultView)}>
-                Početni pogled
-              </button>
-            </div>
-          </div>
-          <p className="stage-hint">
-            {photoMode
-              ? "Izaberite alat i povucite po fotografiji"
-              : fence
-                ? "Izaberite polje klikom ili povucite za rotaciju"
-                : "Povucite model za rotaciju"}
-          </p>
-          <details className="view-settings">
-            <summary>Podešavanje pogleda</summary>
-            <div className="camera-controls">
-              {mode !== "Fotografija" && (
-                <>
+                )}
+                <span className="chip-group">
                   <button
                     type="button"
-                    className="chip"
-                    aria-pressed={!!view.detail}
-                    onClick={() => setView({ ...view, detail: !view.detail })}
+                    className="chip chip-icon"
+                    aria-label="Poništite izmjenu"
+                    title="Poništite (Ctrl+Z)"
+                    disabled={!history.past.length}
+                    onClick={() => dispatch({ type: "undo" })}
                   >
-                    Detalj spoja
+                    <Tool name="undo" />
                   </button>
-                  <label>
-                    Uvećanje
-                    <input
-                      aria-label="Uvećanje"
-                      type="range"
-                      min=".65"
-                      max="2.8"
-                      step=".05"
-                      value={view.zoom ?? 1}
-                      onChange={(e) => setView({ ...view, zoom: e.currentTarget.valueAsNumber })}
-                    />
-                  </label>
-                </>
-              )}
-              <label>
-                Ugao pogleda <output>{view.yaw}°</output>
-                <input
-                  aria-label="Ugao pogleda"
-                  type="range"
-                  min="-180"
-                  max="180"
-                  value={view.yaw}
-                  onChange={(e) => setView({ ...view, yaw: e.currentTarget.valueAsNumber })}
+                  <button
+                    type="button"
+                    className="chip chip-icon"
+                    aria-label="Vratite izmjenu"
+                    title="Vratite (Ctrl+Y)"
+                    disabled={!history.future.length}
+                    onClick={() => dispatch({ type: "redo" })}
+                  >
+                    <Tool name="redo" />
+                  </button>
+                </span>
+              </>
+            }
+            card={
+              selected && !house ? (
+                <BarCard
+                  build={build}
+                  ids={ids}
+                  id={selected}
+                  onSelect={pick}
+                  onChange={(change) => editBar(selected, change)}
+                  onReset={() =>
+                    edit((current) => {
+                      const members = { ...current.members };
+                      delete members[selected];
+                      return { ...current, members };
+                    })
+                  }
                 />
-              </label>
-              <label>
-                Visina pogleda <output>{view.pitch}°</output>
-                <input
-                  aria-label="Visina pogleda"
-                  type="range"
-                  min="-10"
-                  max="55"
-                  value={view.pitch}
-                  onChange={(e) => setView({ ...view, pitch: e.currentTarget.valueAsNumber })}
-                />
-              </label>
-              {!fence && (
-                <label>
-                  Otvorenost <output>{Math.round((view.open ?? 0) * 100)}%</output>
-                  <input
-                    aria-label="Otvorenost"
-                    type="range"
-                    min="0"
-                    max="100"
-                    value={Math.round((view.open ?? 0) * 100)}
-                    onChange={(e) => setView({ ...view, open: e.currentTarget.valueAsNumber / 100 })}
-                  />
-                </label>
-              )}
-            </div>
-          </details>
-          <p className="stage-note">Konceptualni prikaz. Tehnički nacrt i cijena izrađuju se posebno.</p>
+              ) : null
+            }
+            tools={
+              <>
+                {gate && (
+                  <button
+                    type="button"
+                    className="chip chip-strong"
+                    onClick={() => {
+                      setBarId(null);
+                      setView({ ...view, open: open ? 0 : 1, detail: false });
+                    }}
+                  >
+                    {open ? "Zatvorite" : "Otvorite"}
+                  </button>
+                )}
+                {!house && (
+                  <>
+                    <span className="chip-group" role="group" aria-label="Pogled">
+                      {(["front", "angle", "close"] as const).map((key) => (
+                        <button
+                          key={key}
+                          type="button"
+                          className="chip"
+                          aria-pressed={angle === key}
+                          onClick={() => setView({ ...views[key], open: view.open })}
+                        >
+                          {{ front: "Sprijeda", angle: "Iz ugla", close: "Izbliza" }[key]}
+                        </button>
+                      ))}
+                    </span>
+                    <button
+                      type="button"
+                      className="chip chip-icon"
+                      aria-label="Mjere"
+                      title="Mjere"
+                      aria-pressed={measures}
+                      onClick={() => setMeasures(!measures)}
+                    >
+                      <Tool name="ruler" />
+                    </button>
+                    <button
+                      type="button"
+                      className="chip chip-icon"
+                      aria-label="Večernje svjetlo"
+                      title="Večernje svjetlo"
+                      aria-pressed={ambience === "dusk"}
+                      onClick={() => setAmbience(ambience === "day" ? "dusk" : "day")}
+                    >
+                      <Tool name="moon" />
+                    </button>
+                  </>
+                )}
+                <span className="chip-group chip-end" role="group" aria-label={house ? "Veličina modela" : "Uvećanje"}>
+                  {([-1, 1] as const).map((direction) => (
+                    <button
+                      key={direction}
+                      type="button"
+                      className="chip chip-icon"
+                      aria-label={direction > 0 ? "Povećajte" : "Smanjite"}
+                      onClick={() => {
+                        const factor = direction > 0 ? 1.18 : 1 / 1.18;
+                        if (house) setPlacement(resizeBy(placement, factor));
+                        else setView(zoomBy(view, factor));
+                      }}
+                    >
+                      <Tool name={direction > 0 ? "plus" : "minus"} />
+                    </button>
+                  ))}
+                </span>
+              </>
+            }
+          />
         </div>
 
         <div className="studio-controls">
-          <div className="studio-modes" role="group" aria-label="Uređivanje modela">
-            {modes.map((value, i) => (
-              <button key={value} type="button" aria-pressed={mode === value} onClick={() => setMode(value)}>
-                <small aria-hidden="true">0{i + 1}</small>
-                {value}
+          <div
+            className="studio-tabs"
+            role="tablist"
+            aria-label="Koraci dizajna"
+            ref={tabList}
+            onKeyDown={(event) => {
+              const by = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+              if (!by) return;
+              event.preventDefault();
+              const index = (tabs.findIndex((item) => item.id === tab) + by + tabs.length) % tabs.length;
+              go(tabs[index].id);
+              (event.currentTarget.children[index] as HTMLElement).focus();
+            }}
+          >
+            {tabs.map((item, i) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                id={`studio-tab-${item.id}`}
+                aria-selected={tab === item.id}
+                aria-controls="studio-panel"
+                tabIndex={tab === item.id ? 0 : -1}
+                onClick={() => go(item.id)}
+              >
+                <small aria-hidden="true">{i + 1}</small>
+                {item.name}
               </button>
             ))}
           </div>
 
-          {mode !== "Fotografija" && fence && (
-            <fieldset className="panel-picker">
-              <legend>Polje ograde</legend>
-              <div>
-                {panels.map((_, i) => (
-                  <button key={i} type="button" aria-pressed={selected === i} onClick={() => setSelected(i)}>
-                    Polje {i + 1}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  disabled={panels.length >= 4}
-                  onClick={() => {
-                    setDesign({ ...design, panels: [...panels, { ...panel }] });
-                    setSelected(panels.length);
-                  }}
-                >
-                  + Dodajte polje
-                </button>
-                {panels.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDesign({ ...design, panels: panels.filter((_, i) => i !== selected) });
-                      setSelected(Math.max(0, selected - 1));
-                    }}
-                  >
-                    Uklonite polje
-                  </button>
-                )}
-              </div>
-            </fieldset>
-          )}
-
-          {mode === "Dizajn" && (
-            <>
-              <fieldset>
-                <legend>Predmet</legend>
-                <div className="segmented">
-                  {products.map((product) => (
-                    <label key={product.id}>
-                      <input
-                        type="radio"
-                        name="gate-product"
-                        checked={design.product === product.id}
-                        onChange={() => {
-                          setSelected(0);
-                          setDesign({ ...design, product: product.id });
-                        }}
-                      />
-                      <span>{product.name}</span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <fieldset>
-                <legend>Kolekcija</legend>
-                <div className="style-cards">
-                  {styles.map((style) => (
-                    <label key={style.id}>
-                      <input
-                        type="radio"
-                        name="gate-style"
-                        checked={panel.style === style.id}
-                        onChange={() => editPanel({ style: style.id, ornament: style.id === "classic" })}
-                      />
-                      <span>
-                        <Image src={`/showroom/concept-${style.id}.webp`} alt="" width={144} height={96} sizes="(max-width: 960px) 33vw, 130px" />
-                        <b>{style.name}</b>
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <fieldset>
-                <legend>Završna obrada</legend>
-                <div className="swatches">
-                  {finishes.map((finish) => (
-                    <label key={finish.id}>
-                      <input
-                        type="radio"
-                        name="gate-finish"
-                        checked={design.finish === finish.id}
-                        onChange={() => setDesign({ ...design, finish: finish.id })}
-                      />
-                      <span>
-                        <i
-                          style={{
-                            background: `radial-gradient(circle at 32% 28%, ${finish.shine}, ${finish.color} 56%, #0d0e0b 130%)`,
-                          }}
-                        />
-                        {finish.name}
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              {design.product === "gate" && (
-                <fieldset>
-                  <legend>Otvaranje kapije</legend>
-                  <div className="segmented">
-                    {mechanisms.map((mechanism) => (
-                      <label key={mechanism.id}>
-                        <input
-                          type="radio"
-                          name="gate-mechanism"
-                          checked={design.mechanism === mechanism.id}
-                          onChange={() => setDesign({ ...design, mechanism: mechanism.id })}
-                        />
-                        <span>{mechanism.name}</span>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-              )}
-              <div className="measure-pair">
-                <Dimension
-                  label={fence ? "Širina polja" : "Širina"}
-                  value={design.width}
-                  min={200}
-                  max={600}
-                  onChange={(width) => setDesign({ ...design, width })}
-                />
-                <Dimension
-                  label="Visina"
-                  value={design.height}
-                  min={100}
-                  max={250}
-                  onChange={(height) => setDesign({ ...design, height })}
-                />
-              </div>
-              <button type="button" className="button button-outline" onClick={() => setMode("Elementi")}>
-                Odaberite elemente <Arrow />
+          <div
+            className="studio-panel"
+            id="studio-panel"
+            role="tabpanel"
+            aria-labelledby={`studio-tab-${tab}`}
+            ref={panel}
+          >
+            {tab === "basics" && <Basics design={design} edit={edit} onSizing={showSizes} />}
+            {tab === "look" && <Look design={design} build={build} edit={edit} />}
+            {tab === "details" && (
+              <Details design={design} build={build} edit={edit} onPickBar={() => pick(ids[0] ?? null)} />
+            )}
+            <div hidden={tab !== "house"}>
+              <House photo={photo} onPhoto={placePhoto} placement={placement} changePlacement={setPlacement} />
+            </div>
+            {next && (
+              <button type="button" className="button button-outline studio-next" onClick={() => go(next.id)}>
+                Dalje: {next.name} <Arrow />
               </button>
-            </>
-          )}
-
-          {mode === "Elementi" && (
-            <>
-              {fence && (
-                <fieldset className="member-editor">
-                  <legend>{privacy ? "Pojedinačne lamele" : "Pojedinačne šipke"}</legend>
-                  <label>
-                    Element u polju
-                    <select value={number} onChange={(e) => setMemberIndex(Number(e.target.value))}>
-                      {Array.from({ length: memberCount }, (_, i) => (
-                        <option key={i} value={i + 1}>
-                          {privacy ? "Lamela" : "Šipka"} {i + 1}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  {!privacy && (
-                    <label>
-                      Tip šipke
-                      <select
-                        value={member.profile ?? ""}
-                        onChange={(e) => editMember({ profile: (e.target.value || undefined) as BarProfile | undefined })}
-                      >
-                        <option value="">Standardna</option>
-                        {Object.entries(barProfiles).map(([id, name]) => (
-                          <option key={id} value={id}>
-                            {name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                  <label>
-                    {privacy ? "Visina lamele" : "Širina profila"}
-                    <select
-                      value={member.thickness ?? ""}
-                      onChange={(e) => editMember({ thickness: e.target.value ? Number(e.target.value) : undefined })}
-                    >
-                      <option value="">Standardna</option>
-                      {(privacy ? [35, 50, 65, 75] : barWidths).map((mm) => (
-                        <option key={mm} value={mm}>
-                          {mm} mm
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  {!privacy && (
-                    <div className="checks">
-                      {(["tip", "collar"] as const).map((key) => (
-                        <label key={key}>
-                          <input
-                            type="checkbox"
-                            checked={member[key] ?? panel.style === "classic"}
-                            onChange={(e) => editMember({ [key]: e.target.checked })}
-                          />
-                          {key === "tip" ? "Kovani šiljak" : "Bronzani prstenovi"}
-                        </label>
-                      ))}
-                    </div>
-                  )}
-                </fieldset>
-              )}
-              <fieldset>
-                <legend>Kapa stubova</legend>
-                <div className="element-options">
-                  {(Object.keys(postCaps) as Array<keyof typeof postCaps>).map((cap) => (
-                    <button
-                      type="button"
-                      key={cap}
-                      aria-pressed={(design.cap ?? "pyramid") === cap}
-                      onClick={() => setDesign({ ...design, cap })}
-                    >
-                      <ElementIcon kind={cap} />
-                      {postCaps[cap]}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-              <fieldset>
-                <legend>{fence ? `Ornament · polje ${selected + 1}` : "Ornament krila"}</legend>
-                {fence && (
-                  <label className="ornament-position">
-                    Položaj ukrasa
-                    <select value={slot} onChange={(e) => setOrnamentIndex(Number(e.target.value))}>
-                      <option value={0}>Svi ukrasi u polju</option>
-                      {Array.from({ length: ornamentCount }, (_, i) => (
-                        <option key={i} value={i + 1}>
-                          Ukras {i + 1}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-                <div className="element-options">
-                  {(["none", "scroll", "diamond"] as const).map((motif) => (
-                    <button
-                      key={motif}
-                      type="button"
-                      aria-pressed={
-                        ((slot ? panel.ornaments?.[slot] : undefined) ??
-                          (!panel.ornament ? "none" : (panel.motif ?? "scroll"))) === motif
-                      }
-                      onClick={() =>
-                        slot
-                          ? editPanel({ ornaments: { ...panel.ornaments, [slot]: motif as Motif } })
-                          : editPanel({
-                              ornaments: undefined,
-                              ornament: motif !== "none",
-                              motif: motif === "diamond" ? "diamond" : "scroll",
-                            })
-                      }
-                    >
-                      <ElementIcon kind={motif} />
-                      {{ none: "Bez ukrasa", scroll: "Voluta", diamond: "Romb" }[motif]}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-              <button type="button" className="button button-outline" onClick={() => setMode("Fotografija")}>
-                Postavite na fotografiju <Arrow />
-              </button>
-            </>
-          )}
-
-          <div hidden={mode !== "Fotografija"}>
-            <PropertyPreview photo={photo} onPhoto={placePhoto} placement={placement} changePlacement={setPlacement} />
+            )}
           </div>
-          <button type="button" className="button button-iron quote-action" onClick={requestQuote}>
-            Pripremite upit za ovaj dizajn <Arrow />
-          </button>
-          {error && <p role="status">{error}</p>}
+
+          <div className="studio-actions">
+            <p className="action-summary">{summary(design)}</p>
+            <button type="button" className="button button-iron" onClick={requestQuote}>
+              Zatražite ponudu <Arrow />
+            </button>
+            <button type="button" className="action-icon" onClick={save}>
+              <Tool name="save" />
+              <span>Sačuvaj sliku</span>
+            </button>
+            <button type="button" className="action-icon" onClick={() => void share()}>
+              <Tool name="link" />
+              <span>Kopiraj link</span>
+            </button>
+            <p className="action-status" role="status">
+              {status}
+            </p>
+            {manualLink && (
+              <input className="action-link" readOnly value={manualLink} aria-label="Link na dizajn" onFocus={(event) => event.target.select()} />
+            )}
+          </div>
         </div>
       </div>
     </section>

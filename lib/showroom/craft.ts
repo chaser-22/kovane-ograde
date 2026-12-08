@@ -1,5 +1,5 @@
 import * as T from "three";
-import type { GateDesign } from "../catalog";
+import { concept } from "../catalog";
 import type { LiveScene, SceneFrame } from "../use-scene";
 import { materialsOf } from "./collection";
 import { buildIron } from "./forge";
@@ -7,15 +7,7 @@ import { createPipeline, createRenderer, disposeMeshes, environmentMap, releaseR
 
 const { lerp, smootherstep, smoothstep, clamp, degToRad } = T.MathUtils;
 
-const design: GateDesign = {
-  style: "classic",
-  finish: "black",
-  width: 340,
-  height: 185,
-  ornament: true,
-  motif: "scroll",
-  cap: "sphere",
-};
+const design = concept("classic", "black", 340, 185, "sphere");
 
 const background = "#121410";
 
@@ -24,16 +16,26 @@ function blueprint(root: T.Object3D) {
   root.updateMatrixWorld(true);
   const segments: { key: number; points: number[] }[] = [];
   const a = new T.Vector3(),
-    b = new T.Vector3();
+    b = new T.Vector3(),
+    matrix = new T.Matrix4(),
+    instance = new T.Matrix4();
   root.traverse((item) => {
     if (!(item instanceof T.Mesh)) return;
     const edges = new T.EdgesGeometry(item.geometry, 40);
     const position = edges.attributes.position;
-    for (let i = 0; i < position.count; i += 2) {
-      a.fromBufferAttribute(position, i).applyMatrix4(item.matrixWorld);
-      b.fromBufferAttribute(position, i + 1).applyMatrix4(item.matrixWorld);
-      const key = (a.x + b.x) / 2 + (a.y + b.y) * 0.18;
-      segments.push({ key, points: [a.x, a.y, a.z, b.x, b.y, b.z] });
+    const copies = item instanceof T.InstancedMesh ? item.count : 1;
+    for (let copy = 0; copy < copies; copy++) {
+      matrix.copy(item.matrixWorld);
+      if (item instanceof T.InstancedMesh) {
+        item.getMatrixAt(copy, instance);
+        matrix.multiply(instance);
+      }
+      for (let i = 0; i < position.count; i += 2) {
+        a.fromBufferAttribute(position, i).applyMatrix4(matrix);
+        b.fromBufferAttribute(position, i + 1).applyMatrix4(matrix);
+        const key = (a.x + b.x) / 2 + (a.y + b.y) * 0.18;
+        segments.push({ key, points: [a.x, a.y, a.z, b.x, b.y, b.z] });
+      }
     }
     edges.dispose();
   });

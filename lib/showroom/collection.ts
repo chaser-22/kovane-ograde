@@ -1,5 +1,5 @@
 import * as T from "three";
-import type { GateDesign } from "../catalog";
+import { concept } from "../catalog";
 import type { LiveScene, SceneFrame } from "../use-scene";
 import { buildIron } from "./forge";
 import { createRenderer, disposeMeshes, environmentMap, releaseRenderer } from "./kit";
@@ -7,10 +7,10 @@ import { collectionIndex } from "./timeline";
 
 const { lerp, clamp, degToRad } = T.MathUtils;
 
-const designs: GateDesign[] = [
-  { style: "modern", finish: "anthracite", width: 330, height: 182, ornament: false, cap: "flat" },
-  { style: "classic", finish: "black", width: 330, height: 182, ornament: true, motif: "scroll", cap: "sphere" },
-  { style: "privacy", finish: "bronze", width: 330, height: 182, ornament: false, cap: "pyramid" },
+const designs = [
+  concept("modern", "anthracite", 330, 182, "flat"),
+  concept("classic", "black", 330, 182, "sphere"),
+  concept("privacy", "bronze", 330, 182, "pyramid"),
 ];
 
 export function materialsOf(root: T.Object3D) {

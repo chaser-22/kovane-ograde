@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import { useRef, useState, type FormEvent, type RefObject } from "react";
-import { describeGate } from "../lib/catalog";
 import { company } from "../lib/company";
 import { scrollToSection } from "../lib/motion";
 import { Arrow, ContactList } from "./Brand";
@@ -45,7 +44,8 @@ function Inquiry({
       `Ime: ${value("name")}`,
       `Kontakt: ${value("contact")}`,
       `Lokacija: ${value("location")}`,
-      selection ? `Odabrani dizajn: ${describeGate(selection.design)}` : "",
+      selection ? `Odabrani dizajn: ${selection.details}` : "",
+      selection ? `Prikaz dizajna: ${selection.link}` : "",
       selection?.image ? "Prikaz na fotografiji pripremljen je kao PNG prilog." : "",
       `Poruka: ${value("message")}`,
     ]
@@ -103,7 +103,7 @@ function Inquiry({
             )}
             <p>
               <strong>Odabrani dizajn</strong>
-              {selection ? describeGate(selection.design) : "Odaberite dizajn u studiju ili opišite svoju ideju."}
+              {selection ? selection.details : "Odaberite dizajn u studiju ili opišite svoju ideju."}
             </p>
           </div>
           <div className="form-grid">

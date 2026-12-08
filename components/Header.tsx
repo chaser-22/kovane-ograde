@@ -22,8 +22,14 @@ export function Header() {
       });
       node!.dataset.on = under?.dataset.theme ?? "dark";
       node!.dataset.scrolled = String(y > 40);
+      // The Studio uses the whole screen, so the header stays out of its way.
+      const studio = document.querySelector(".studio-grid")?.getBoundingClientRect();
+      const covered = !!studio && studio.top <= 80 && studio.bottom > window.innerHeight * 0.6;
       // Hide while reading downwards, return on the way back up.
-      if (Math.abs(y - last) > 8) {
+      if (covered) {
+        node!.dataset.hidden = "true";
+        last = y;
+      } else if (Math.abs(y - last) > 8) {
         node!.dataset.hidden = String(y > last && y > window.innerHeight * 0.8);
         last = y;
       }
