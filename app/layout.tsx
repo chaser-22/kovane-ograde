@@ -1,13 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/manrope";
-import "@fontsource-variable/cormorant-garamond";
-import "@fontsource-variable/cormorant-garamond/wght-italic.css";
 import "./styles/base.css";
 import "./styles/chrome.css";
 import "./styles/entrance.css";
 import "./styles/story.css";
 import "./styles/studio.css";
 import "./styles/inquiry.css";
+import { cormorant, cormorantExt, manrope, manropeExt } from "./fonts";
 import { company } from "../lib/company";
 
 const title = `${company.name} | Ograde, kapije i kovani namještaj`;
@@ -39,9 +37,11 @@ const business = {
   sameAs: [company.instagram],
 };
 
+const fonts = [cormorant, cormorantExt, manrope, manropeExt].map((font) => font.variable).join(" ");
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="sr-Latn-ME">
+    <html lang="sr-Latn-ME" className={fonts}>
       <body>
         {children}
         <script

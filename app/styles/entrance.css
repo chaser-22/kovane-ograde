@@ -18,6 +18,18 @@
   inset: 0;
   background: #6f6a55 url("/showroom/entrance.webp") center / cover;
 }
+/* Each still is cut for its shape of screen, so the 3D fades in without a jump. */
+@media (max-aspect-ratio: 9/10) {
+  .entrance-view {
+    background-image: url("/showroom/entrance-tablet.webp");
+  }
+}
+@media (max-aspect-ratio: 3/5) {
+  .entrance-view {
+    background-image: url("/showroom/entrance-mobile.webp");
+    background-position: 50% 60%;
+  }
+}
 .entrance-view canvas {
   position: absolute;
   inset: 0;
@@ -199,9 +211,6 @@
 @media (max-width: 800px) {
   .entrance {
     height: 280svh;
-  }
-  .entrance-view {
-    background-image: url("/showroom/entrance-mobile.webp");
   }
   .entrance-title {
     top: 90px;

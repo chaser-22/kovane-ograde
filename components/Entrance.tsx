@@ -4,6 +4,13 @@ import { useRef } from "react";
 import { useScene, type SceneFrame } from "../lib/use-scene";
 import { Arrow } from "./Brand";
 
+// The still for this shape of screen is wanted before anything else.
+const stills = [
+  ["entrance", "(min-aspect-ratio: 901/1000)"],
+  ["entrance-tablet", "(min-aspect-ratio: 601/1000) and (max-aspect-ratio: 9/10)"],
+  ["entrance-mobile", "(max-aspect-ratio: 3/5)"],
+];
+
 async function createEntrance() {
   const { EntranceScene } = await import("../lib/showroom/entrance");
   const scene = new EntranceScene();
@@ -34,6 +41,9 @@ export function Entrance() {
       data-phase="closed"
       aria-labelledby="hero-title"
     >
+      {stills.map(([name, media]) => (
+        <link key={name} rel="preload" as="image" href={`/showroom/${name}.webp`} media={media} fetchPriority="high" />
+      ))}
       <div className="entrance-stage">
         <div
           className="entrance-view"

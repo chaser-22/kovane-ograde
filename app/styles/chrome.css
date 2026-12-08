@@ -172,6 +172,10 @@
   border: 0;
   background: transparent;
   color: var(--ivory);
+  /* Stay on screen long enough to close the leaves. */
+  transition:
+    display 0.45s allow-discrete,
+    overlay 0.45s allow-discrete;
 }
 .menu::backdrop {
   background: transparent;
@@ -182,14 +186,16 @@
   min-height: 100%;
   padding: 20px var(--gutter) 36px;
   background: var(--iron-deep);
-  animation: gate-apart 0.8s var(--ease) both;
+  clip-path: inset(0 50% 0 50%);
+  transition: clip-path 0.45s cubic-bezier(0.6, 0, 0.3, 1);
 }
-@keyframes gate-apart {
-  from {
+.menu[open] .menu-body {
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 0.8s var(--ease);
+}
+@starting-style {
+  .menu[open] .menu-body {
     clip-path: inset(0 50% 0 50%);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
   }
 }
 .menu-top {
@@ -225,7 +231,7 @@
   font-family: var(--serif);
   font-size: clamp(2.2rem, min(11vw, 6.2svh), 4.6rem);
   line-height: 1.1;
-  animation: rise 0.8s var(--ease) both;
+  animation: rise 0.8s var(--ease) backwards;
   animation-delay: calc(0.18s + var(--i) * 0.07s);
 }
 .menu nav small {

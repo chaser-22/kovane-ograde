@@ -30,8 +30,30 @@ export const zoomBy = (view: CameraView, factor: number): CameraView => ({
 });
 export const resizeBy = (placement: Placement, factor: number): Placement => ({
   ...placement,
-  size: Math.round(clamp(placement.size * factor, 10, 150)),
+  size: clamp(placement.size * factor, 10, 150),
 });
+
+type Spring = { at: number; speed: number };
+const still = (at: number): Spring => ({ at, speed: 0 });
+
+/**
+ * A critically damped spring: it gathers speed, settles without bouncing and
+ * behaves the same on a 60 Hz phone and a 144 Hz screen. `time` is roughly how
+ * many seconds it lags behind. Returns whether it is still on its way.
+ */
+function follow(spring: Spring, target: number, time: number, dt: number, fine = 0.0006) {
+  const pull = 2 / time,
+    step = pull * dt;
+  const decay = 1 / (1 + step + 0.48 * step * step + 0.235 * step * step * step);
+  const away = spring.at - target,
+    drive = (spring.speed + pull * away) * dt;
+  spring.speed = (spring.speed - pull * drive) * decay;
+  spring.at = target + (away + drive) * decay;
+  if (Math.abs(spring.at - target) > fine || Math.abs(spring.speed) > fine * 12) return true;
+  spring.at = target;
+  spring.speed = 0;
+  return false;
+}
 
 type Props = {
   build: GateBuild;
@@ -45,6 +67,22 @@ type Props = {
   measures: boolean;
   onPick: (id: string | null) => void;
 };
+
+/** Where the fingers or the wheel have got to, before the page has been told. */
+type Live = { view?: CameraView; placement?: Placement };
+function commit({ view, placement }: Live, to: Props) {
+  if (view) to.changeView(view);
+  if (placement) to.changePlacement(placement);
+}
+
+/** What was last drawn, to tell how the next picture should arrive. */
+type Drawn = Pick<Props, "build" | "selected" | "photo"> & { look: string; shape: string };
+
+// A different look is swept in; sizes alone stretch; any other detail dissolves.
+const lookOf = ({ build, ambience, photo }: Props) =>
+  [build.style, build.finish, build.sections.map((section) => section.kind).join(), ambience, !!photo].join();
+const shapeOf = (build: GateBuild) =>
+  JSON.stringify({ ...build, sections: build.sections.map((section) => ({ ...section, width: 0, height: 0 })) });
 
 /** Draws without WebGL: the elevation alone, or over the photograph. */
 type FlatPainter = (context: CanvasRenderingContext2D, now: Props, width: number, height: number) => void;
@@ -67,73 +105,211 @@ export function Stage({
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const wipe = useRef<HTMLCanvasElement>(null);
+  const blade = useRef<HTMLElement>(null);
   const room = useRef<Showroom | null>(null);
   const flat = useRef<FlatPainter | null>(null);
   const latest = useRef(props);
-  const shown = useRef({ ...props.view, padding: 1.2 });
   const redraw = useRef(() => {});
-  const lastLook = useRef("");
+  // While a finger or the wheel is moving, the stage runs ahead of React.
+  const live = useRef<Live>({});
+  const wheeling = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef({ view: props.view, placement: props.placement, x: 0, y: 0, spread: 0, moved: false });
+  const flick = useRef({ yaw: 0, at: 0, speed: 0 });
   const [engine, setEngine] = useState<"loading" | "three" | "flat" | "failed">("loading");
   const [touched, setTouched] = useState(false);
-  const { build, photo, ambience } = props;
+  const { photo, ambience } = props;
 
-  // One frame at most per change, easing the camera towards where it should be.
+  // Everything that moves is eased here, one frame at a time, until it is at rest.
   useEffect(() => {
-    let frame = 0;
-    function paint() {
+    let frame = 0,
+      before: Drawn | null = null,
+      then = 0;
+    const size = { width: 0, height: 0 };
+    const { view, placement } = latest.current;
+    const springs = {
+      yaw: still(view.yaw),
+      pitch: still(view.pitch),
+      zoom: still(Math.log(view.zoom)),
+      close: still(view.detail ? 1 : 0),
+      open: still(view.open),
+      padding: still(1.2),
+      ink: still(0),
+      x: still(placement.x),
+      y: still(placement.y),
+      size: still(Math.log(placement.size)),
+      tilt: still(placement.tilt),
+      wide: still(1),
+      tall: still(1),
+    };
+
+    /** Keeps the last picture on top, to be swept or dissolved away. */
+    function hold(node: HTMLCanvasElement) {
+      const overlay = wipe.current,
+        context = overlay?.getContext("2d");
+      if (!overlay || !context) return;
+      const fading = overlay.getAnimations().length ? Number(getComputedStyle(overlay).opacity) : 0;
+      const kept = overlay.width === node.width && overlay.height === node.height;
+      if (!kept) {
+        overlay.width = node.width;
+        overlay.height = node.height;
+      }
+      if (kept && fading > 0 && fading < 1) {
+        // Mid-dissolve, what is on screen is a blend of both pictures.
+        context.globalCompositeOperation = "destination-in";
+        context.fillStyle = `rgb(0 0 0 / ${fading})`;
+        context.fillRect(0, 0, overlay.width, overlay.height);
+        context.globalCompositeOperation = "destination-over";
+      } else context.clearRect(0, 0, overlay.width, overlay.height);
+      context.drawImage(node, 0, 0);
+      context.globalCompositeOperation = "source-over";
+    }
+
+    function reveal(sweep: boolean) {
+      const overlay = wipe.current,
+        edge = blade.current;
+      if (!overlay || !edge) return;
+      for (const node of [overlay, edge]) node.getAnimations().forEach((animation) => animation.cancel());
+      if (!sweep) {
+        overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 280, easing: "ease-out" });
+        return;
+      }
+      // A bronze edge sweeps the old design away.
+      const timing = { duration: 550, easing: "cubic-bezier(0.7, 0, 0.2, 1)" };
+      overlay.animate(
+        [
+          { opacity: 1, clipPath: "inset(0 0 0 0)" },
+          { opacity: 1, clipPath: "inset(0 0 0 100%)" },
+        ],
+        timing,
+      );
+      edge.animate([{ left: "0", opacity: 1 }, { opacity: 1, offset: 0.88 }, { left: "100%", opacity: 0 }], timing);
+    }
+
+    /** Advances by `dt` seconds and draws. Returns whether another frame is needed. */
+    function render(dt: number) {
       const node = canvas.current,
-        context = node?.getContext("2d"),
-        now = latest.current;
-      if (!node || !context) return;
-      const { width, height } = node.getBoundingClientRect();
-      if (!width || !height) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        context = node?.getContext("2d");
+      const { width, height } = size;
+      if (!node || !context || !width || !height || !(room.current || flat.current)) return false;
+      const now = latest.current,
+        view = live.current.view ?? now.view,
+        placement = live.current.placement ?? now.placement;
+      const instant = !room.current || matchMedia(reducedQuery).matches;
+      // Very large screens are drawn a little softer rather than slower.
+      const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(2.4e6 / (width * height)));
       const w = Math.round(width * dpr),
         h = Math.round(height * dpr);
-      if (node.width !== w || node.height !== h) {
+      const resized = node.width !== w || node.height !== h;
+
+      const changed = !before || before.build !== now.build;
+      const look = lookOf(now),
+        shape = changed ? shapeOf(now.build) : before!.shape;
+      const sweep = !!before && before.look !== look;
+      const dissolve = !!before && !sweep && (before.shape !== shape || before.selected !== now.selected);
+      const arrive = !instant && !resized && (sweep || dissolve);
+      if (arrive) hold(node);
+      if (resized) {
         node.width = w;
         node.height = h;
       }
+      if (before && before.photo !== now.photo) {
+        springs.x = still(placement.x);
+        springs.y = still(placement.y);
+        springs.size = still(Math.log(placement.size));
+        springs.tilt = still(placement.tilt);
+      }
+
       if (room.current) {
+        const old = room.current.size;
         room.current.setDesign(now.build, now.selected ?? undefined);
-        room.current.drawStudio(node, shown.current, now.photo, now.placement, {
-          ambience: now.ambience,
-          measures: now.measures,
-          padding: shown.current.padding,
-        });
+        const next = room.current.size;
+        if (before && before.build !== now.build) {
+          if (!instant && !sweep && !dissolve && old && next) {
+            // The new size starts out looking like the old one, then stretches.
+            const x = old.width / next.width,
+              y = old.height / next.height;
+            springs.wide.at *= x;
+            springs.wide.speed *= x;
+            springs.tall.at *= y;
+            springs.tall.speed *= y;
+          } else {
+            springs.wide = still(1);
+            springs.tall = still(1);
+          }
+        }
+      }
+      before = { build: now.build, selected: now.selected, photo: now.photo, look, shape };
+
+      const held = pointers.current.size > 0;
+      const aims: [keyof typeof springs, number, number, number?][] = [
+        ["yaw", view.yaw, held ? 0.035 : 0.2, 0.01],
+        ["pitch", view.pitch, held ? 0.035 : 0.2, 0.01],
+        ["zoom", Math.log(view.zoom), 0.14],
+        ["close", view.detail ? 1 : 0, 0.28],
+        ["open", view.open, 0.42],
+        ["padding", now.measures ? 1.36 : 1.2, 0.18],
+        ["ink", now.measures ? 1 : 0, 0.12],
+        ["x", placement.x, held ? 0.035 : 0.1, 0.01],
+        ["y", placement.y, held ? 0.035 : 0.1, 0.01],
+        ["size", Math.log(placement.size), 0.1],
+        ["tilt", placement.tilt, 0.1, 0.01],
+        ["wide", 1, 0.13],
+        ["tall", 1, 0.13],
+      ];
+      let moving = false;
+      for (const [key, target, time, fine] of aims) {
+        if (instant) springs[key] = still(target);
+        else if (follow(springs[key], target, time, dt, fine)) moving = true;
+      }
+
+      if (room.current) {
+        room.current.drawStudio(
+          node,
+          {
+            yaw: springs.yaw.at,
+            pitch: springs.pitch.at,
+            zoom: Math.exp(springs.zoom.at),
+            open: clamp(springs.open.at, 0, 1),
+            detail: view.detail,
+          },
+          now.photo,
+          { x: springs.x.at, y: springs.y.at, size: Math.exp(springs.size.at), tilt: springs.tilt.at },
+          {
+            ambience: now.ambience,
+            measures: now.measures,
+            padding: springs.padding.at,
+            close: clamp(springs.close.at, 0, 1),
+            ink: clamp(springs.ink.at, 0, 1),
+            stretch: [springs.wide.at, springs.tall.at],
+          },
+        );
       } else if (flat.current) {
         context.setTransform(1, 0, 0, 1, 0, 0);
         context.clearRect(0, 0, w, h);
-        flat.current(context, now, w, h);
+        flat.current(context, { ...now, placement }, w, h);
       }
+      if (arrive) reveal(sweep);
+      return moving;
     }
-    function step() {
+
+    function step(time: number) {
       frame = 0;
-      const now = latest.current,
-        from = shown.current;
-      const instant = matchMedia(reducedQuery).matches;
-      const target = { ...now.view, padding: now.measures ? 1.36 : 1.2 };
-      const next = { ...target };
-      let moving = false;
-      const dragging = pointers.current.size > 0;
-      const rates = { yaw: dragging ? 0.55 : 0.16, pitch: dragging ? 0.55 : 0.16, zoom: 0.22, open: 0.07, padding: 0.2 };
-      for (const key of ["yaw", "pitch", "zoom", "open", "padding"] as const) {
-        if (instant || Math.abs(target[key] - from[key]) < 0.004) continue;
-        next[key] = from[key] + (target[key] - from[key]) * rates[key];
-        moving = true;
-      }
-      shown.current = next;
-      paint();
-      if (moving) redraw.current();
+      const dt = then ? Math.min(0.05, (time - then) / 1000) : 1 / 60;
+      then = time;
+      if (render(dt)) redraw.current();
+      else then = 0;
     }
     redraw.current = () => {
       if (!frame) frame = requestAnimationFrame(step);
     };
-    const observer = new ResizeObserver(() => redraw.current());
+    // Redrawn at once on a new size, so the picture is never shown stretched.
+    const observer = new ResizeObserver(([entry]) => {
+      size.width = entry.contentRect.width;
+      size.height = entry.contentRect.height;
+      if (render(0)) redraw.current();
+    });
     if (canvas.current) observer.observe(canvas.current);
-    redraw.current();
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
@@ -143,18 +319,24 @@ export function Stage({
 
   useEffect(() => {
     latest.current = props;
+    if (!pointers.current.size && !wheeling.current) live.current = {};
     redraw.current();
   });
 
-  // The 3D engine is fetched only when the Studio comes near.
+  // The 3D engine is warmed up while the visitor rests, or when the Studio comes
+  // near, so that it is ready on arrival and does not interrupt the scrolling.
   useEffect(() => {
-    let dead = false;
+    let dead = false,
+      begun = false,
+      timer: ReturnType<typeof setTimeout>,
+      idle = 0;
     async function start() {
       const { Showroom } = await import("../../lib/showroom/scene");
       if (dead) return;
       try {
         const next = new Showroom();
         await next.ready;
+        if (!dead) await next.prepare(latest.current.build).catch(() => {});
         if (dead) return next.dispose();
         room.current = next;
         setEngine("three");
@@ -191,37 +373,39 @@ export function Stage({
     }
     const observer = new IntersectionObserver(
       (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        observer.disconnect();
-        start().catch(() => setEngine("failed"));
+        if (entries.some((entry) => entry.isIntersecting)) begin();
       },
       { rootMargin: "600px" },
     );
+    function wait() {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (window.requestIdleCallback) idle = window.requestIdleCallback(begin, { timeout: 4000 });
+        else begin();
+      }, 2500);
+    }
+    function stopWaiting() {
+      observer.disconnect();
+      clearTimeout(timer);
+      if (idle) window.cancelIdleCallback(idle);
+      window.removeEventListener("scroll", wait);
+    }
+    function begin() {
+      if (begun || dead) return;
+      begun = true;
+      stopWaiting();
+      start().catch(() => setEngine("failed"));
+    }
     if (canvas.current) observer.observe(canvas.current);
+    window.addEventListener("scroll", wait, { passive: true });
+    wait();
     return () => {
       dead = true;
-      observer.disconnect();
+      stopWaiting();
       room.current?.dispose();
       room.current = null;
     };
   }, []);
-
-  // A bronze edge sweeps the old design away when its look changes.
-  const look = [build.style, build.finish, build.sections.map((section) => section.kind).join(), ambience, !!photo].join();
-  useEffect(() => {
-    const node = canvas.current,
-      overlay = wipe.current;
-    const changed = lastLook.current && lastLook.current !== look;
-    lastLook.current = look;
-    if (!changed || !node?.width || !overlay || matchMedia(reducedQuery).matches) return;
-    overlay.width = node.width;
-    overlay.height = node.height;
-    overlay.getContext("2d")?.drawImage(node, 0, 0);
-    const parent = overlay.parentElement!;
-    parent.classList.remove("is-wiping");
-    void parent.offsetWidth;
-    parent.classList.add("is-wiping");
-  }, [look]);
 
   useImperativeHandle(capture, () => ({
     picture(image) {
@@ -246,7 +430,7 @@ export function Stage({
       // Every saved picture says that it is a concept, not an installation.
       const size = Math.max(14, Math.round(result.width / 75));
       const label = `${company.name} · konceptualni prikaz`;
-      context.font = `700 ${size}px "Manrope Variable", sans-serif`;
+      context.font = `700 ${size}px ${getComputedStyle(document.body).fontFamily}`;
       context.textBaseline = "middle";
       context.fillStyle = "rgb(23 25 22 / 0.72)";
       context.fillRect(0, result.height - size * 2.4, context.measureText(label).width + size * 2, size * 2.4);
@@ -257,32 +441,49 @@ export function Stage({
     thumbnail() {
       const node = canvas.current;
       if (!node?.width || engine === "loading") return null;
-      const still = document.createElement("canvas");
-      still.width = 720;
-      still.height = Math.round((720 * node.height) / node.width);
-      const context = still.getContext("2d");
+      const small = document.createElement("canvas");
+      small.width = 720;
+      small.height = Math.round((720 * node.height) / node.width);
+      const context = small.getContext("2d");
       if (!context) return null;
       context.fillStyle = latest.current.ambience === "dusk" ? "#171914" : "#e4ded0";
-      context.fillRect(0, 0, still.width, still.height);
-      context.drawImage(node, 0, 0, still.width, still.height);
-      return still.toDataURL("image/jpeg", 0.86);
+      context.fillRect(0, 0, small.width, small.height);
+      context.drawImage(node, 0, 0, small.width, small.height);
+      return small.toDataURL("image/jpeg", 0.86);
     },
   }));
 
   // A trackpad pinch (or Ctrl + wheel) zooms; a plain wheel still scrolls the page.
+  // Two fingers on the model resize it and never drag the page along.
   useEffect(() => {
     const node = canvas.current;
     if (!node) return;
     function wheel(event: WheelEvent) {
       if (!event.ctrlKey) return;
       event.preventDefault();
-      const now = latest.current,
-        factor = Math.exp(-event.deltaY / 220);
-      if (now.photo) now.changePlacement(resizeBy(now.placement, factor));
-      else now.changeView(zoomBy(now.view, factor));
+      // A mouse wheel reports far larger steps than a trackpad.
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 100 : 1;
+      const factor = Math.exp(-clamp(event.deltaY * unit, -40, 40) / 220);
+      const now = latest.current;
+      if (now.photo) live.current.placement = resizeBy(live.current.placement ?? now.placement, factor);
+      else live.current.view = zoomBy(live.current.view ?? now.view, factor);
+      redraw.current();
+      clearTimeout(wheeling.current);
+      wheeling.current = setTimeout(() => {
+        wheeling.current = undefined;
+        commit(live.current, latest.current);
+      }, 160);
+    }
+    function touch(event: TouchEvent) {
+      if (event.touches.length > 1 && event.cancelable) event.preventDefault();
     }
     node.addEventListener("wheel", wheel, { passive: false });
-    return () => node.removeEventListener("wheel", wheel);
+    node.addEventListener("touchmove", touch, { passive: false });
+    return () => {
+      clearTimeout(wheeling.current);
+      node.removeEventListener("wheel", wheel);
+      node.removeEventListener("touchmove", touch);
+    };
   }, []);
 
   /** Restart the gesture from where the fingers are now. */
@@ -291,7 +492,10 @@ export function Stage({
     const x = points.reduce((sum, point) => sum + point.x, 0) / points.length,
       y = points.reduce((sum, point) => sum + point.y, 0) / points.length;
     const spread = points.length > 1 ? Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y) : 0;
-    gesture.current = { view: latest.current.view, placement: latest.current.placement, x, y, spread, moved };
+    const view = live.current.view ?? latest.current.view,
+      placement = live.current.placement ?? latest.current.placement;
+    gesture.current = { view, placement, x, y, spread, moved };
+    flick.current = { yaw: view.yaw, at: 0, speed: 0 };
   }
 
   function down(event: PointerEvent<HTMLCanvasElement>) {
@@ -310,8 +514,9 @@ export function Stage({
     if (points.length > 1) {
       if (!start.spread) return;
       const factor = Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y) / start.spread;
-      if (now.photo) now.changePlacement(resizeBy(start.placement, factor));
-      else now.changeView(zoomBy(start.view, factor));
+      if (now.photo) live.current.placement = resizeBy(start.placement, factor);
+      else live.current.view = zoomBy(start.view, factor);
+      redraw.current();
       return;
     }
     const dx = event.clientX - start.x,
@@ -322,22 +527,39 @@ export function Stage({
     const { width, height } = event.currentTarget.getBoundingClientRect();
     if (now.photo) {
       const fit = Math.min(width / now.photo.width, height / now.photo.height);
-      now.changePlacement({
+      live.current.placement = {
         ...start.placement,
         x: clamp(start.placement.x + (100 * dx) / (now.photo.width * fit), 0, 100),
         y: clamp(start.placement.y + (100 * dy) / (now.photo.height * fit), 0, 100),
-      });
-    } else
-      now.changeView({
+      };
+    } else {
+      const view = {
         ...start.view,
-        yaw: Math.round(clamp(start.view.yaw - (dx * 180) / width, -180, 180)),
-        pitch: Math.round(clamp(start.view.pitch + (dy * 70) / height, -10, 55)),
-      });
+        yaw: clamp(start.view.yaw - (dx * 180) / width, -180, 180),
+        pitch: clamp(start.view.pitch + (dy * 70) / height, -10, 55),
+      };
+      live.current.view = view;
+      const last = flick.current,
+        passed = event.timeStamp - last.at;
+      flick.current = {
+        yaw: view.yaw,
+        at: event.timeStamp,
+        speed: last.at && passed > 0 ? (last.speed + (view.yaw - last.yaw) / passed) / 2 : 0,
+      };
+    }
+    redraw.current();
   }
 
   function up(event: PointerEvent<HTMLCanvasElement>) {
     if (!pointers.current.delete(event.pointerId)) return;
     if (pointers.current.size) return anchor(true);
+    // A quick swipe lets the model glide on a little after the finger lifts.
+    const { at, speed } = flick.current,
+      view = live.current.view;
+    if (view && event.type === "pointerup" && event.timeStamp - at < 70 && !matchMedia(reducedQuery).matches)
+      live.current.view = { ...view, yaw: clamp(view.yaw + clamp(speed * 90, -24, 24), -180, 180) };
+    commit(live.current, latest.current);
+    redraw.current();
     const now = latest.current;
     if (event.type !== "pointerup" || gesture.current.moved || now.photo) return;
     setTouched(true);
@@ -400,7 +622,7 @@ export function Stage({
           onKeyDown={keys}
         />
         <canvas className="viewer-wipe" ref={wipe} aria-hidden="true" />
-        <i className="viewer-blade" aria-hidden="true" />
+        <i className="viewer-blade" ref={blade} aria-hidden="true" />
         <div className="stage-info">
           <b>{title}</b>
           <span>Konceptualni prikaz. Tehnički nacrt i cijena izrađuju se posebno.</span>

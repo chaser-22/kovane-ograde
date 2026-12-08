@@ -59,6 +59,8 @@ By style: **Klasična** offers bar tips, ornaments, bronze rings and (gates only
 
 `lib/use-scene.ts` runs the scroll-driven 3D entrance: it creates the scene when the section is near, draws only while it is visible and lowers resolution on slow devices. Smooth scrolling (Lenis) and text and drawing reveals (GSAP) are in `components/Motion.tsx`, driven by `data-*` attributes in the markup.
 
+In the Studio, `components/studio/Stage.tsx` eases every camera, size and opening change with time-based springs, stretches the model into a new size, sweeps in a new look and dissolves smaller changes. `lib/showroom/forge.ts` keeps its materials between changes, so a change never recompiles shaders.
+
 Visitors who prefer reduced motion get a still entrance, which is also used if WebGL cannot start. Headlines and links do not depend on an animation to appear.
 
 ## Property visualization
@@ -72,11 +74,11 @@ The logo was supplied by the firm. The gate geometry and the service drawings we
 | File in `public/showroom` | Used for |
 | --- | --- |
 | `villa-hd.webp` | Backdrop of the 3D entrance |
-| `entrance.webp`, `entrance-mobile.webp` | Entrance still shown while 3D loads, for reduced motion and without WebGL |
+| `entrance.webp`, `entrance-tablet.webp`, `entrance-mobile.webp` | Entrance still for wide, upright-tablet and phone screens: shown while 3D loads, for reduced motion and without WebGL |
 | `concept-*.webp` | Style thumbnails in the Studio |
 | `limestone.webp` | Stone texture |
 
-To re-capture the two entrance stills after changing the scene, use the `window.__entrance` handle available in development: call `resize(1920, 1080)` (or `780, 1688`), `render(...)`, then `canvas.toDataURL("image/webp")` in the same task.
+The stills must match the first frame of the 3D scene, or the picture jumps when the scene fades in. To re-capture them, use the `window.__entrance` handle available in development: call `resize(2200, 1000)` (tablet `1080, 1200`, phone `780, 1688`), set `since = 0`, call `render({ progress: 0, time: 0, dt: 0.016, x: 0, y: 0 })`, then `canvas.toDataURL("image/webp", 0.82)` in the same task. The screen shapes that use each still are in `app/styles/entrance.css` and `components/Entrance.tsx`.
 
 The screenshots in `docs/showroom` show the earlier design.
 

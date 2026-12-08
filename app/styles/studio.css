@@ -70,6 +70,11 @@
   height: 100%;
   cursor: grab;
   touch-action: pan-y;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.model-canvas:is([data-renderer="three"], [data-renderer="flat"]) {
+  opacity: 1;
 }
 .model-canvas:active {
   cursor: grabbing;
@@ -97,35 +102,6 @@
   box-shadow: 0 0 26px 5px rgb(214 160 86 / 0.65);
   pointer-events: none;
   opacity: 0;
-}
-.is-wiping .viewer-wipe {
-  animation: wipe 0.55s cubic-bezier(0.7, 0, 0.2, 1) both;
-}
-.is-wiping .viewer-blade {
-  animation: blade 0.55s cubic-bezier(0.7, 0, 0.2, 1) both;
-}
-@keyframes wipe {
-  from {
-    opacity: 1;
-    clip-path: inset(0 0 0 0);
-  }
-  to {
-    opacity: 1;
-    clip-path: inset(0 0 0 100%);
-  }
-}
-@keyframes blade {
-  0% {
-    left: 0;
-    opacity: 1;
-  }
-  88% {
-    opacity: 1;
-  }
-  100% {
-    left: 100%;
-    opacity: 0;
-  }
 }
 .stage-info {
   position: absolute;
@@ -364,6 +340,21 @@
   gap: 1.5rem;
   align-content: start;
   padding: 1.5rem var(--pad) 1.8rem;
+}
+/* Choices arrive softly: on a new step, and when a choice brings another with it. */
+.studio-panel > *,
+.bar-card,
+.stage-hint {
+  animation: panel-in 0.45s var(--ease) backwards;
+}
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    translate: var(--from-x, 0) 10px;
+  }
+}
+.stage-hint {
+  --from-x: -50%;
 }
 .studio fieldset {
   min-width: 0;

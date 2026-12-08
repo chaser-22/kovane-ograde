@@ -109,6 +109,13 @@ export function createPipeline(
       composer.setSize(w, h);
       finish.uniforms.aspect.value = w / h;
     },
+    /** Builds the scene's shaders without freezing the page, for the buffer it is drawn into. */
+    compile() {
+      renderer.setRenderTarget(composer.readBuffer);
+      const ready = renderer.compileAsync(scene, camera);
+      renderer.setRenderTarget(null);
+      return ready;
+    },
     render() {
       composer.render();
     },

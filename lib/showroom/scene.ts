@@ -1,5 +1,5 @@
 import * as T from "three";
-import { buildIron } from "./forge";
+import { buildIron, createForge, type Forge } from "./forge";
 import { createRenderer, environmentMap, loadTexture, releaseRenderer } from "./kit";
 import type { GateBuild } from "../catalog";
 import type { Placement, PropertyPhoto } from "../property-photo";
@@ -12,8 +12,19 @@ export type CameraView = {
   detail: boolean;
 };
 export type Ambience = "day" | "dusk";
-/** `padding` is the room left around the model; it grows for dimension lines. */
-export type StageOptions = { ambience?: Ambience; measures?: boolean; padding?: number };
+export type StageOptions = {
+  ambience?: Ambience;
+  measures?: boolean;
+  /** Room left around the model; it grows for dimension lines. */
+  padding?: number;
+  /** The in-between values below are only given while something is moving. */
+  /** How far the camera has gone into the close-up, 0 → 1. */
+  close?: number;
+  /** Strength of the dimension lines, 0 → 1. */
+  ink?: number;
+  /** Width and height of the model while it grows or shrinks into a new size. */
+  stretch?: [number, number];
+};
 
 const rad = T.MathUtils.degToRad;
 
@@ -40,12 +51,17 @@ export class Showroom {
   private gate?: ReturnType<typeof buildIron>;
   private build?: GateBuild;
   private selected?: string;
+  private forge?: Forge;
   private opened = 0;
+  private stretched: [number, number] = [1, 1];
   private dead = false;
   readonly ready: Promise<void>;
 
   constructor() {
     this.scene.environment = this.environment.texture;
+    // Fog stays on, pushed out of sight over photographs: switching it off
+    // would recompile every shader the first time a photo is shown.
+    this.scene.fog = this.fog;
     // Shadows only change with the model, so turning the camera stays cheap.
     this.renderer.shadowMap.autoUpdate = false;
     this.sun.position.set(-4.3, 4.6, 4.1);
@@ -74,13 +90,33 @@ export class Showroom {
       .catch(() => {});
   }
 
+  /** Compiles what will be needed, so the first frames and first changes do not stall. */
+  async prepare(build: GateBuild) {
+    // First as a fence on a low wall, so the masonry shaders are ready as well.
+    this.setDesign({ ...build, sections: build.sections.map((section) => ({ ...section, kind: "fence", lift: 40 })) });
+    await this.renderer.compileAsync(this.scene, this.camera);
+    // Drawing once also builds what only the shadows use.
+    this.renderer.render(this.scene, this.camera);
+    // Over a photograph the floor only catches the shadow.
+    this.floor.material = this.shadow;
+    await this.renderer.compileAsync(this.scene, this.camera);
+    this.floor.material = this.stone;
+    this.setDesign(build);
+  }
+
+  /** Overall width and height of the current model, metres. */
+  get size() {
+    return this.gate ? { width: this.gate.width, height: this.gate.height } : null;
+  }
+
   setDesign(build: GateBuild, selected?: string) {
     if (this.build === build && this.selected === selected) return;
     if (this.gate) {
       this.scene.remove(this.gate.root);
       this.gate.dispose();
     }
-    this.gate = buildIron(build, { stone: this.wall, selected });
+    this.forge ??= createForge(this.wall);
+    this.gate = buildIron(build, { forge: this.forge, selected });
     this.build = build;
     this.selected = selected;
     this.opened = 0;
@@ -109,8 +145,8 @@ export class Showroom {
     this.floor.material = photo ? this.shadow : this.stone;
     this.renderer.setClearColor(photo ? 0x000000 : mood.sky, photo ? 0 : 1);
     this.fog.color.set(mood.sky);
-    this.fog.near = Math.max(14, (this.gate?.width ?? 4) * 3);
-    this.scene.fog = photo ? null : this.fog;
+    this.fog.near = photo ? 1e5 : Math.max(14, (this.gate?.width ?? 4) * 3);
+    this.fog.far = photo ? 2e5 : 70;
   }
 
   private compose(
@@ -128,29 +164,40 @@ export class Showroom {
     this.camera.up.set(0, 1, 0);
     this.surface(photo, options.ambience ?? "day");
     gate.open(view.open);
-    if (Math.abs(view.open - this.opened) > 0.001) {
+    const [sx, sy] = options.stretch ?? [1, 1];
+    gate.root.scale.set(sx, sy, 1);
+    if (
+      Math.abs(view.open - this.opened) > 0.001 ||
+      Math.abs(sx - this.stretched[0]) + Math.abs(sy - this.stretched[1]) > 0.001
+    ) {
       this.opened = view.open;
+      this.stretched = [sx, sy];
       this.renderer.shadowMap.needsUpdate = true;
     }
     const aspect = w / h,
       tangent = 2 * Math.tan(rad(33) / 2);
-    const [min, max] = gate.bounds(view.open);
+    const [min, max] = gate.bounds(view.open).map((x) => x * sx);
+    const height = gate.height * sy;
     let distance =
-      Math.max((max - min) / (tangent * aspect), (gate.height * 1.12) / tangent) *
+      Math.max((max - min) / (tangent * aspect), (height * 1.12) / tangent) *
       (options.padding ?? (options.measures ? 1.36 : 1.2));
-    let target = new T.Vector3((min + max) / 2, gate.height * 0.5, 0);
+    const target = new T.Vector3((min + max) / 2, height * 0.5, 0);
     let yaw = rad(view.yaw),
       pitch = rad(view.pitch);
     if (photo) {
-      distance = gate.width / ((tangent * aspect * placement.size) / 100);
-      target = new T.Vector3(0, gate.height * 0.46, 0);
-    } else if (view.detail) {
-      target = gate.focus.clone();
-      distance = 0.75 / Math.min(1, aspect);
-      yaw += 0.23;
-      pitch += 0.045;
+      distance = (gate.width * sx) / ((tangent * aspect * placement.size) / 100);
+      target.set(0, height * 0.46, 0);
+    } else {
+      const close = options.close ?? (view.detail ? 1 : 0);
+      if (close > 0) {
+        target.lerp(new T.Vector3(gate.focus.x * sx, gate.focus.y * sy, gate.focus.z), close);
+        // Distances blend in proportion, so the approach feels even all the way.
+        distance *= Math.pow(0.75 / Math.min(1, aspect) / distance, close);
+        yaw += 0.23 * close;
+        pitch += 0.045 * close;
+      }
+      distance /= view.zoom;
     }
-    if (!photo) distance /= view.zoom;
     this.camera.position
       .set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
       .multiplyScalar(distance)
@@ -188,14 +235,19 @@ export class Showroom {
     context.clearRect(0, 0, target.width, target.height);
     if (photo) context.drawImage(photo.source, x, y, w, h);
     context.drawImage(this.renderer.domElement, x, y, w, h);
-    if (!photo && !view.detail) this.annotate(context, target, options);
+    if (!photo) this.annotate(context, target, view, options);
   }
 
   /**
    * Names and dimension lines projected from model space onto the drawing.
    * Where gates and fence stand together, each part is always named.
    */
-  private annotate(context: CanvasRenderingContext2D, target: HTMLCanvasElement, options: StageOptions) {
+  private annotate(
+    context: CanvasRenderingContext2D,
+    target: HTMLCanvasElement,
+    view: CameraView,
+    options: StageOptions,
+  ) {
     const gate = this.gate!,
       sections = this.build!.sections,
       ambience = options.ambience ?? "day";
@@ -203,18 +255,22 @@ export class Showroom {
       section.kind === "fence" ? "Ograda" : section.kind === "walk" ? "Pješačka" : "Kolska",
     );
     const mixed = new Set(names).size > 1;
-    if (!mixed && !options.measures) return;
+    // Lettering fades away on the way into the close-up, and names make way for measures.
+    const shown = Math.max(0, 1 - 2 * (options.close ?? (view.detail ? 1 : 0)));
+    const ink = options.ink ?? (options.measures ? 1 : 0);
+    if (!shown || (!mixed && ink < 0.01)) return;
+    const [sx, sy] = options.stretch ?? [1, 1];
     // An offscreen canvas has no layout size; saved pictures are drawn at 2×.
     const scale = target.clientWidth ? target.width / target.clientWidth : 2;
     const screen = (x: number, y: number) => {
-      const p = new T.Vector3(x, y, 0.07).project(this.camera);
+      const p = new T.Vector3(x * sx, y * sy, 0.07).project(this.camera);
       return [((p.x + 1) / 2) * target.width, ((1 - p.y) / 2) * target.height] as const;
     };
     const half = gate.width / 2;
     context.save();
     context.strokeStyle = context.fillStyle = moods[ambience].ink;
     context.lineWidth = scale;
-    context.font = `700 ${12 * scale}px "Manrope Variable", sans-serif`;
+    context.font = `700 ${12 * scale}px ${getComputedStyle(document.body).fontFamily}`;
     context.textAlign = "center";
     context.textBaseline = "middle";
     const tag = (x: number, y: number, label: string) => {
@@ -225,7 +281,8 @@ export class Showroom {
       context.restore();
       context.fillText(label, x, y);
     };
-    if (!options.measures) {
+    if (mixed && ink < 0.99) {
+      context.globalAlpha = shown * (1 - ink);
       // Neighbouring fields of the same kind share one name. A name that would
       // cover its neighbour drops to a second line, so every part stays named.
       let from = -half,
@@ -243,9 +300,9 @@ export class Showroom {
         tag(x, (a[1] + b[1]) / 2 + row * 25 * scale, names[i]);
         from = end;
       });
-      context.restore();
-      return;
     }
+    if (ink < 0.01) return context.restore();
+    context.globalAlpha = shown * ink;
     const rule = (a: readonly [number, number], b: readonly [number, number], label: string) => {
       const angle = Math.atan2(b[1] - a[1], b[0] - a[0]);
       const nx = -Math.sin(angle) * 5 * scale,
@@ -289,6 +346,8 @@ export class Showroom {
     ray.setFromCamera(new T.Vector2(u * 2 - 1, 1 - v * 2), this.camera);
     const hit = ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 0, 1), 0), new T.Vector3());
     if (!hit) return null;
+    hit.x /= this.gate.root.scale.x;
+    hit.y /= this.gate.root.scale.y;
     let found: string | null = null,
       nearest = 0.08;
     for (const bar of this.gate.bars) {
@@ -304,6 +363,7 @@ export class Showroom {
   dispose() {
     this.dead = true;
     this.gate?.dispose();
+    this.forge?.dispose();
     this.environment.dispose();
     this.ground?.dispose();
     this.wall?.dispose();

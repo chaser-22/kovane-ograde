@@ -11,8 +11,8 @@
   --ivory: #f5f2eb;
   --muted: #5a554b;
   --line: rgb(23 25 22 / 0.17);
-  --serif: "Cormorant Garamond Variable", Georgia, serif;
-  --sans: "Manrope Variable", Arial, sans-serif;
+  --serif: var(--font-cormorant), var(--font-cormorant-ext), Georgia, serif;
+  --sans: var(--font-manrope), var(--font-manrope-ext), Arial, sans-serif;
   --gutter: clamp(20px, 4.4vw, 72px);
   --ease: cubic-bezier(0.19, 0.9, 0.2, 1);
   color-scheme: light;
@@ -163,8 +163,8 @@ img {
 .button-ghost {
   --sweep: rgb(245 242 235 / 0.16);
   border-color: rgb(245 242 235 / 0.5);
+  background: rgb(14 16 12 / 0.3);
   color: var(--ivory);
-  backdrop-filter: blur(8px);
 }
 .button-bronze {
   --sweep: var(--bronze-light);

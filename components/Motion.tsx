@@ -38,7 +38,12 @@ export function Motion() {
       }
       document.addEventListener("click", anchor);
 
-      all("[data-split]").forEach((element) =>
+      // A reload can land halfway down the page: whatever is already on screen
+      // (or above it) stays put instead of vanishing and animating in again.
+      const ahead = (selector: string) =>
+        all(selector).filter((element) => element.getBoundingClientRect().top > window.innerHeight);
+
+      ahead("[data-split]").forEach((element) =>
         SplitText.create(element, {
           type: "lines",
           mask: "lines",
@@ -54,7 +59,7 @@ export function Motion() {
             }),
         }),
       );
-      all("[data-rise]").forEach((element) =>
+      ahead("[data-rise]").forEach((element) =>
         gsap.from(element, {
           y: 44,
           opacity: 0,

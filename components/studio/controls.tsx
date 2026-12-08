@@ -111,7 +111,7 @@ export function Dimension({
     <div className="dimension">
       <div>
         <label htmlFor={id}>{label}</label>
-        <button type="button" aria-label={`${label}: 5 cm manje`} onClick={() => onChange(within(value - 5))}>
+        <button type="button" aria-label={`${label}: 5 cm manje`} onClick={() => onChange(within(Math.ceil(value / 5) * 5 - 5))}>
           <Tool name="minus" />
         </button>
         <span>
@@ -133,7 +133,7 @@ export function Dimension({
           />
           <small>cm</small>
         </span>
-        <button type="button" aria-label={`${label}: 5 cm više`} onClick={() => onChange(within(value + 5))}>
+        <button type="button" aria-label={`${label}: 5 cm više`} onClick={() => onChange(within(Math.floor(value / 5) * 5 + 5))}>
           <Tool name="plus" />
         </button>
       </div>
@@ -141,7 +141,7 @@ export function Dimension({
         type="range"
         min={min}
         max={max}
-        step="5"
+        step="1"
         value={value}
         aria-label={`${label}, klizač`}
         aria-valuetext={`${value} centimetara`}

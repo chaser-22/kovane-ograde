@@ -17,6 +17,8 @@ export type SceneFrame = {
 export type LiveScene = {
   canvas: HTMLCanvasElement;
   ready: Promise<unknown>;
+  /** Any slow setting-up, done before the canvas is shown. */
+  prepare?(width: number, height: number): Promise<unknown>;
   resize(width: number, height: number): void;
   render(frame: SceneFrame): void;
   dispose(): void;
@@ -70,6 +72,16 @@ export function useScene({
       slow = 0,
       frames = 0;
 
+    /** The canvas size in pixels, or null while the stage has no size. */
+    function size(): [number, number] | null {
+      const width = stage!.clientWidth,
+        height = stage!.clientHeight;
+      if (!width || !height) return null;
+      const ratio =
+        Math.min(window.devicePixelRatio || 1, 1.75, Math.sqrt(maxPixels / (width * height))) * quality;
+      return [Math.round(width * ratio), Math.round(height * ratio)];
+    }
+
     function tick(time: number, delta: number) {
       if (!node || !stage) return;
       const dt = Math.min(delta / 1000, 0.05);
@@ -82,20 +94,20 @@ export function useScene({
       y += (targetY - y) * damp * 0.5;
       const frame = { progress, time, dt, x, y };
       callback.current?.(frame);
-      const width = stage.clientWidth,
-        height = stage.clientHeight;
-      if (!scene || !width || !height) return;
+      const pixels = size();
+      if (!scene || !pixels) return;
       // Drop resolution once if the device cannot hold a smooth frame rate.
-      frames++;
-      if (delta > 26 && delta < 200) slow++;
+      // The first second does not count: the page is still arriving.
+      if (++frames <= 0) slow = 0;
+      else if (delta > 26 && delta < 200) slow++;
       if (frames >= 90) {
         if (slow > 45) quality = Math.max(0.55, quality * 0.82);
         frames = slow = 0;
       }
-      const ratio =
-        Math.min(window.devicePixelRatio || 1, 1.75, Math.sqrt(maxPixels / (width * height))) * quality;
-      scene.resize(Math.round(width * ratio), Math.round(height * ratio));
+      scene.resize(...pixels);
       scene.render(frame);
+      // Shown only once it holds a finished frame, so the fade starts clean.
+      if (!scene.canvas.isConnected) stage.appendChild(scene.canvas);
     }
 
     function run(active: boolean) {
@@ -109,12 +121,14 @@ export function useScene({
       started = true;
       const next = await create();
       await next.ready;
+      const pixels = size();
+      if (!dead && pixels) await next.prepare?.(...pixels);
       if (dead) {
         next.dispose();
         return;
       }
+      frames = -60;
       scene = next;
-      stage!.appendChild(next.canvas);
     }
 
     const near = new IntersectionObserver(

@@ -28,41 +28,52 @@ function grain() {
   return map;
 }
 
-function forgeMaterials(finish: Finish, stoneMap?: T.Texture) {
-  const [color, metalness, roughness] = recipes[finish];
+/**
+ * Materials are made once and shared by every model built with the same forge.
+ * Making them anew for each change would send the shaders back to be compiled,
+ * which is felt as a stutter on every click.
+ */
+export function createForge(stoneMap?: T.Texture) {
   const texture = grain();
-  const iron = new T.MeshStandardMaterial({ color, metalness, roughness, bumpMap: texture, bumpScale: 0.00065 });
-  const bronze = new T.MeshStandardMaterial({
-    color: "#a78051",
-    metalness: 0.93,
-    roughness: 0.29,
-    bumpMap: texture,
-    bumpScale: 0.00035,
-  });
-  const inset = new T.MeshStandardMaterial({ color: "#282922", metalness: 0.65, roughness: 0.48 });
-  const highlight = new T.MeshStandardMaterial({
-    color: "#ffb45e",
-    emissive: "#e0650f",
-    emissiveIntensity: 0.85,
-    metalness: 0.3,
-    roughness: 0.45,
-  });
-  const textured = stoneMap ? { map: stoneMap } : {};
-  const stone = new T.MeshStandardMaterial({ ...textured, color: "#8b8576", roughness: 0.93 });
-  const coping = new T.MeshStandardMaterial({ ...textured, color: "#cfc8b8", roughness: 0.85 });
+  // The relief matches the studio floor, so walls and floor use one shader.
+  const textured = stoneMap ? { map: stoneMap, bumpMap: stoneMap, bumpScale: 0.002 } : {};
+  const shared = {
+    bronze: new T.MeshStandardMaterial({
+      color: "#a78051",
+      metalness: 0.93,
+      roughness: 0.29,
+      bumpMap: texture,
+      bumpScale: 0.00035,
+    }),
+    inset: new T.MeshStandardMaterial({ color: "#282922", metalness: 0.65, roughness: 0.48 }),
+    highlight: new T.MeshStandardMaterial({
+      color: "#ffb45e",
+      emissive: "#e0650f",
+      emissiveIntensity: 0.85,
+      metalness: 0.3,
+      roughness: 0.45,
+    }),
+    stone: new T.MeshStandardMaterial({ ...textured, color: "#8b8576", roughness: 0.93 }),
+    coping: new T.MeshStandardMaterial({ ...textured, color: "#cfc8b8", roughness: 0.85 }),
+  };
+  const irons = new Map<Finish, T.MeshStandardMaterial>();
   return {
-    iron,
-    bronze,
-    inset,
-    highlight,
-    stone,
-    coping,
+    metals(finish: Finish) {
+      let iron = irons.get(finish);
+      if (!iron) {
+        const [color, metalness, roughness] = recipes[finish];
+        iron = new T.MeshStandardMaterial({ color, metalness, roughness, bumpMap: texture, bumpScale: 0.00065 });
+        irons.set(finish, iron);
+      }
+      return { ...shared, iron };
+    },
     dispose() {
-      for (const item of [iron, bronze, inset, highlight, stone, coping, texture]) item.dispose();
+      for (const item of [...irons.values(), ...Object.values(shared), texture]) item.dispose();
     },
   };
 }
-type Metals = ReturnType<typeof forgeMaterials>;
+export type Forge = ReturnType<typeof createForge>;
+type Metals = ReturnType<Forge["metals"]>;
 
 // Every distinct part is modelled once and then repeated as instances, so a
 // change in the Studio only has to work out where things go.
@@ -510,8 +521,10 @@ function profileOf(top: GateBuild["top"], h: number) {
   };
 }
 
-export function buildIron(build: GateBuild, options: { stone?: T.Texture; selected?: string } = {}) {
-  const m = forgeMaterials(build.finish, options.stone),
+export function buildIron(build: GateBuild, options: { stone?: T.Texture; forge?: Forge; selected?: string } = {}) {
+  // Without a shared forge the model keeps its own materials and frees them with itself.
+  const own = options.forge ? undefined : createForge(options.stone);
+  const m = (options.forge ?? own!).metals(build.finish),
     root = new T.Group();
   const walls: T.Mesh[] = [];
   const movers: ((value: number) => void)[] = [];
@@ -684,7 +697,7 @@ export function buildIron(build: GateBuild, options: { stone?: T.Texture; select
         if (item instanceof T.InstancedMesh) item.dispose();
       });
       walls.forEach((wall) => wall.geometry.dispose());
-      m.dispose();
+      own?.dispose();
     },
   };
 }

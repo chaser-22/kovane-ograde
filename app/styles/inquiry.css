@@ -78,6 +78,15 @@
   height: auto;
   animation: gate-apart 1s var(--ease) both;
 }
+/* The picture of the chosen design arrives like two leaves parting. */
+@keyframes gate-apart {
+  from {
+    clip-path: inset(0 50% 0 50%);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
 .selection strong,
 .field > span {
   display: block;

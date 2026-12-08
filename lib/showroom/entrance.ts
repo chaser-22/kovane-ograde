@@ -63,6 +63,7 @@ export class EntranceScene implements LiveScene {
   private aspect = 1;
   private height = 1;
   private opened = -1;
+  private since: number | null = null;
 
   constructor() {
     this.renderer.toneMappingExposure = 1.04;
@@ -118,6 +119,11 @@ export class EntranceScene implements LiveScene {
     }
   }
 
+  async prepare(width: number, height: number) {
+    this.resize(width, height);
+    await this.pipeline.compile();
+  }
+
   resize(width: number, height: number) {
     this.pipeline.setSize(width, height);
     this.aspect = width / height;
@@ -125,9 +131,11 @@ export class EntranceScene implements LiveScene {
     this.layout(this.aspect < 0.9);
   }
 
-  render({ progress, time, x, y }: SceneFrame) {
+  render({ progress, time: now, x, y }: SceneFrame) {
     const gate = this.gate;
     if (!gate) return;
+    // Motion counts from the first frame, which therefore matches the still it replaces.
+    const time = now - (this.since ??= now);
     const camera = this.camera,
       portrait = this.portrait!;
     const open = smootherstep(progress, 0.08, 0.6),
@@ -162,7 +170,10 @@ export class EntranceScene implements LiveScene {
     const visible = 2 * distance * Math.tan(degToRad(portrait ? 26 : 23));
     const size = Math.max(distance * 0.98, (visible * this.aspect) / (1672 / 941)) * 1.1;
     this.villa.scale.setScalar(size);
-    this.villa.position.set(-0.062 * size * (1672 / 941), 1.32 + size * 0.07, -14);
+    // Nudged left to centre the door, but never so far that its edge shows on a wide screen.
+    const photo = size * (1672 / 941);
+    const spare = Math.max(0, (photo - visible * this.aspect) / 2 - 0.5);
+    this.villa.position.set(-Math.min(0.062 * photo, spare), 1.32 + size * 0.07, -14);
     this.backdrop.uniforms.blur.value = 0.95 * (1 - forward);
 
     const door = new T.Vector3(0, 1.4, -14).project(camera);
