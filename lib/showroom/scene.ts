@@ -344,13 +344,16 @@ export class Showroom {
     if (!this.gate) return null;
     const ray = new T.Raycaster();
     ray.setFromCamera(new T.Vector2(u * 2 - 1, 1 - v * 2), this.camera);
-    const hit = ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 0, 1), 0), new T.Vector3());
-    if (!hit) return null;
-    hit.x /= this.gate.root.scale.x;
-    hit.y /= this.gate.root.scale.y;
+    const plane = new T.Plane(new T.Vector3(0, 0, 1), 0),
+      hit = new T.Vector3();
     let found: string | null = null,
       nearest = 0.08;
     for (const bar of this.gate.bars) {
+      // Each bar is looked for in its own plane: a sliding leaf stands further back.
+      plane.constant = -bar.z;
+      if (!ray.ray.intersectPlane(plane, hit)) continue;
+      hit.x /= this.gate.root.scale.x;
+      hit.y /= this.gate.root.scale.y;
       const gap = Math.abs(bar.x - hit.x);
       if (gap < nearest && hit.y > bar.bottom - 0.05 && hit.y < bar.top + 0.14) {
         nearest = gap;

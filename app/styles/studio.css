@@ -1,18 +1,25 @@
-/* The Gate Studio: a large stage that stays in view beside the choices. */
+/* The Gate Studio: a large stage with the choices beside it, always level. */
 .studio {
   padding: clamp(6rem, 9vw, 9rem) clamp(12px, 2vw, 34px) clamp(4rem, 6vw, 6rem);
   background: var(--ivory);
 }
 .studio-head {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 2rem;
+  display: grid;
+  justify-items: center;
+  gap: 1.2rem;
   margin-bottom: 2.4rem;
   padding-inline: clamp(8px, 2.4vw, 38px);
+  text-align: center;
 }
 .studio-head .eyebrow {
+  justify-content: center;
   margin-bottom: 0.9rem;
+}
+.studio-head .eyebrow::after {
+  content: "";
+  width: 34px;
+  height: 2px;
+  background: var(--ember);
 }
 .studio h2 {
   font-size: clamp(3rem, 5.6vw, 6.6rem);
@@ -24,16 +31,16 @@
   max-width: 38ch;
   color: var(--muted);
 }
+/* One height for both columns, so stage and settings start and end together. */
 .studio-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(370px, 30vw, 470px);
+  grid-template-rows: clamp(540px, calc(100svh - 24px), 1000px);
   gap: clamp(12px, 1.4vw, 24px);
 }
 .studio-stage {
-  position: sticky;
-  top: 12px;
-  align-self: start;
   min-width: 0;
+  min-height: 0;
 }
 
 /* Stage */
@@ -41,7 +48,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  height: clamp(480px, calc(100svh - 24px), 940px);
+  height: 100%;
   overflow: hidden;
   background: #d9d3c5;
   color: var(--iron);
@@ -296,11 +303,10 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
   background: #ebe6da;
 }
 .studio-tabs {
-  position: sticky;
-  top: 12px;
   z-index: 4;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -336,10 +342,15 @@
 }
 .studio-panel {
   display: grid;
+  flex: 1;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.5rem;
+  gap: 1.35rem;
   align-content: start;
-  padding: 1.5rem var(--pad) 1.8rem;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1.35rem var(--pad) 1.5rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(23 25 22 / 0.28) transparent;
 }
 /* Choices arrive softly: on a new step, and when a choice brings another with it. */
 .studio-panel > *,
@@ -768,8 +779,6 @@
 
 /* Always within reach: the summary and what to do with the design. */
 .studio-actions {
-  position: sticky;
-  bottom: 0;
   z-index: 4;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -819,8 +828,6 @@
 
 @media (max-width: 960px) {
   .studio-head {
-    flex-direction: column;
-    align-items: start;
     gap: 1rem;
   }
   /* The stage stays on screen while the choices scroll beneath it. */
@@ -841,6 +848,7 @@
     height: var(--stage);
   }
   .studio-tabs {
+    position: sticky;
     top: var(--stage);
   }
   .studio-tabs button {
@@ -941,9 +949,13 @@
     padding: 0;
   }
   .studio-panel {
+    flex: none;
+    overflow: visible;
     padding-block: 1.1rem 1.4rem;
   }
   .studio-actions {
+    position: sticky;
+    bottom: 0;
     grid-template-columns: minmax(0, 1fr) 44px 44px;
     padding: 0.5rem var(--pad);
   }

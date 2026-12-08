@@ -156,7 +156,9 @@ export function GateStudio({ onQuote }: { onQuote: (selection: QuoteSelection) =
     setTab(next);
     setBarId(null);
     if (next === "house") setOnHouse(true);
-    // If the previous tab was scrolled, start the new one from its top.
+    // If the previous tab was scrolled, start the new one from its top: inside
+    // the panel beside the stage, or on the page where the panel sits below it.
+    panel.current?.scrollTo(0, 0);
     requestAnimationFrame(() => {
       const bar = tabList.current?.getBoundingClientRect(),
         body = panel.current?.getBoundingClientRect();
@@ -425,6 +427,7 @@ export function GateStudio({ onQuote }: { onQuote: (selection: QuoteSelection) =
             role="tabpanel"
             aria-labelledby={`studio-tab-${tab}`}
             ref={panel}
+            data-lenis-prevent
           >
             {tab === "basics" && <Basics design={design} edit={edit} onSizing={showSizes} />}
             {tab === "look" && <Look design={design} build={build} edit={edit} />}

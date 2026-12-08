@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useImperativeHandle, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from "react";
-import { barWidths, profiles, sectionName, type GateBuild, type Member } from "../../lib/catalog";
+import { barWidths, profiles, sectionName, underCrest, type GateBuild, type Member } from "../../lib/catalog";
 import { company } from "../../lib/company";
 import { reducedQuery } from "../../lib/motion";
 import { defaultPlacement, type Placement, type PropertyPhoto } from "../../lib/property-photo";
@@ -724,7 +724,10 @@ export function BarCard({
         </label>
         {classic && (
           <>
-            <Toggle label="Vrh" checked={member.tip ?? build.tip !== "none"} onChange={(tip) => onChange({ tip })} />
+            {/* The crowning ornament takes the place of the tips beneath it. */}
+            {!underCrest(build, id) && (
+              <Toggle label="Vrh" checked={member.tip ?? build.tip !== "none"} onChange={(tip) => onChange({ tip })} />
+            )}
             <Toggle label="Prstenovi" checked={member.collar ?? build.rings} onChange={(collar) => onChange({ collar })} />
           </>
         )}

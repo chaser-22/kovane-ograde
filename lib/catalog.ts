@@ -235,13 +235,57 @@ export function leafWidths(section: Section) {
   const clear = section.width / 100 - 0.13;
   if (section.kind === "fence") return [clear];
   if (section.kind === "slide") return [clear + 0.03];
-  if (section.kind === "walk") return [clear - 0.008];
+  if (section.kind === "walk") return [clear];
   return [clear / 2 - 0.006, clear / 2 - 0.006];
 }
 
-/** How many equal steps divide a field of this width. */
+/**
+ * How many equal steps divide a field of this width. Always even, so that one
+ * bar stands in the exact middle and an ornament can be centred on it.
+ */
 export const fieldSteps = (width: number, build: Pick<Design, "style" | "density">) =>
-  Math.max(3, Math.round(width / barPitch(build)));
+  Math.max(4, 2 * Math.round(width / barPitch(build) / 2));
+
+const thickness = { slim: 0.7, medium: 1, heavy: 1.45 };
+/** Width of an upright bar, metres. */
+export const barWidth = (build: Pick<Design, "style" | "weight">) =>
+  Math.round((build.style === "classic" ? 17 : 26) * thickness[build.weight]) / 1000;
+
+/** Width of the upright on each side of a framed field, metres. */
+export const stileWidth = 0.036;
+
+/**
+ * Where the upright bars of a field stand, metres from its middle. The open gap
+ * is the same between any two bars as between an end bar and the frame.
+ */
+export function barPlaces(width: number, build: Pick<Design, "style" | "density" | "weight">) {
+  const count = fieldSteps(width, build),
+    step = (width - 2 * stileWidth + barWidth(build)) / count;
+  return Array.from({ length: count - 1 }, (_, i) => (i + 1 - count / 2) * step);
+}
+
+/** Size of the scrolls that crown a gate of this height (metres). */
+export const crestSize = (height: number) => Math.min(0.13, height * 0.075);
+
+/** Whether a bar stands beneath the crowning ornament, where no tip fits. */
+export function underCrest(build: GateBuild, id: string) {
+  const [index, bar] = id.split(":").map(Number);
+  const section = build.sections[index];
+  if (!build.crest || !section || section.kind === "fence") return false;
+  const widths = leafWidths(section);
+  let n = bar - 1;
+  for (const [leaf, width] of widths.entries()) {
+    const places = barPlaces(width, build);
+    if (n >= places.length) {
+      n -= places.length;
+      continue;
+    }
+    // Two leaves share the crown where they meet; a single leaf wears it in the middle.
+    const at = widths.length === 1 ? 0 : (leaf ? -1 : 1) * (width / 2 - 0.02);
+    return Math.abs(places[n] - at) < crestSize(section.height / 100) * 1.64 + 0.035;
+  }
+  return false;
+}
 
 const barCount = (section: Section, build: Pick<Design, "style" | "density">) =>
   leafWidths(section).reduce((sum, width) => sum + fieldSteps(width, build) - 1, 0);

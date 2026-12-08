@@ -5,12 +5,21 @@
   color: var(--ivory);
 }
 .services .eyebrow {
+  justify-content: center;
   color: var(--bronze-light);
+}
+.services .eyebrow::after {
+  content: "";
+  width: 34px;
+  height: 2px;
+  background: var(--ember);
 }
 .services h2 {
   max-width: 14ch;
+  margin-inline: auto;
   font-size: clamp(3rem, 7vw, 7.6rem);
   line-height: 0.92;
+  text-align: center;
 }
 .services h2 em {
   color: var(--bronze-light);

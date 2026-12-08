@@ -1,6 +1,17 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { barPitch, fieldSteps, leafWidths, type Finish, type GateBuild, type Section } from "../catalog";
+import {
+  barPitch,
+  barPlaces,
+  barWidth,
+  crestSize,
+  leafWidths,
+  stileWidth,
+  underCrest,
+  type Finish,
+  type GateBuild,
+  type Section,
+} from "../catalog";
 
 const recipes: Record<Finish, [string, number, number]> = {
   black: ["#41433e", 0.82, 0.38],
@@ -89,8 +100,14 @@ const turn = new T.Quaternion();
 const mm = (value: number) => Math.round(value * 10000) / 10000;
 
 class Fabrication {
-  private batches = new Map<string, { geometry: T.BufferGeometry; material: T.Material; matrices: T.Matrix4[] }>();
+  private batches = new Map<
+    string,
+    { geometry: T.BufferGeometry; material: T.Material; matrices: T.Matrix4[]; parts: string[] }
+  >();
+  private readonly pieces: T.Mesh[] = [];
   readonly origin = new T.Vector3();
+  /** Names what is being made, so that the fit of the parts can be checked. */
+  part = "frame";
   constructor(readonly metals: Metals) {}
 
   place(
@@ -105,7 +122,8 @@ class Fabrication {
   ) {
     const id = `${key}|${material.uuid}`;
     let batch = this.batches.get(id);
-    if (!batch) this.batches.set(id, (batch = { geometry: shape(key, make), material, matrices: [] }));
+    if (!batch) this.batches.set(id, (batch = { geometry: shape(key, make), material, matrices: [], parts: [] }));
+    batch.parts.push(this.part);
     batch.matrices.push(
       new T.Matrix4().compose(
         new T.Vector3(x, y, z).add(this.origin),
@@ -168,6 +186,7 @@ class Fabrication {
     );
   }
 
+  /** A bolt head on the face of the ironwork, whose washer is centred at depth z. */
   bolt(x: number, y: number, z: number, r = 0.009) {
     this.place(
       `washer|${r}`,
@@ -187,9 +206,40 @@ class Fabrication {
     );
   }
 
+  /** A bolt standing on a flat plate, whose top face is at y. */
+  anchor(x: number, y: number, z: number) {
+    this.place("anchor-washer", () => new T.CylinderGeometry(0.0095, 0.0095, 0.003, 16), this.metals.inset, x, y + 0.0015, z);
+    this.place("anchor-nut", () => new T.CylinderGeometry(0.007, 0.007, 0.009, 6), this.metals.bronze, x, y + 0.0055, z);
+  }
+
+  /** A round pin pointing out of the face of the ironwork, from one depth to another. */
+  pin(x: number, y: number, from: number, to: number, radius: number, material: T.Material) {
+    const length = mm(to - from),
+      r = mm(radius);
+    this.place(
+      `pin|${r}|${length}`,
+      () => new T.CylinderGeometry(r, r, length, 18).rotateX(Math.PI / 2),
+      material,
+      x,
+      y,
+      (from + to) / 2,
+    );
+  }
+
+  /** A part made to measure for this model alone, and thrown away with it. */
+  fitted(geometry: T.BufferGeometry, material = this.metals.iron) {
+    const mesh = new T.Mesh(geometry.translate(this.origin.x, this.origin.y, this.origin.z), material);
+    mesh.name = this.part;
+    mesh.userData.fitted = true;
+    mesh.castShadow = mesh.receiveShadow = true;
+    this.pieces.push(mesh);
+  }
+
   finish(group = new T.Group()) {
-    for (const { geometry, material, matrices } of this.batches.values()) {
+    if (this.pieces.length) group.add(...this.pieces);
+    for (const { geometry, material, matrices, parts } of this.batches.values()) {
       const mesh = new T.InstancedMesh(geometry, material, matrices.length);
+      mesh.userData.parts = parts;
       matrices.forEach((matrix, i) => mesh.setMatrixAt(i, matrix));
       mesh.castShadow = mesh.receiveShadow = true;
       group.add(mesh);
@@ -200,6 +250,7 @@ class Fabrication {
 
 function postCap(f: Fabrication, x: number, h: number, kind: GateBuild["cap"]) {
   const brass = f.metals.bronze;
+  f.part = "cap";
   f.bar(x, h, 0, 0.112, 0.015, 0.112);
   f.bar(x, h + 0.011, 0, 0.105, 0.007, 0.105, brass);
   if (kind === "sphere") {
@@ -223,14 +274,22 @@ function postCap(f: Fabrication, x: number, h: number, kind: GateBuild["cap"]) {
   } else f.bar(x, h + 0.023, 0, 0.112, 0.019, 0.112);
 }
 
+/** A point of the forged spiral, `t` running from 0 at its root to 1 in the curl. */
+function curl(t: number, size: number) {
+  const angle = t * Math.PI * 2.35,
+    radius = size * (1 - 0.89 * t);
+  return [size - radius * Math.cos(angle), radius * Math.sin(angle)] as const;
+}
+/** Half the width of the strap along the spiral. */
+const strap = (t: number) => 0.007 * (1 - 0.36 * t) + 0.002 * Math.pow(t, 6);
+
 /** A tapered rectangular strap follows a spiral, flaring into the forged end. */
-function scrollShape(s: number, mirror: number) {
+function scrollShape(s: number, mirror: number, rise: number, weight: number) {
   const a: T.Vector2[] = [],
     b: T.Vector2[] = [];
   const point = (t: number) => {
-    const angle = t * Math.PI * 2.35,
-      radius = s * (1 - 0.89 * t);
-    return new T.Vector2(mirror * (s - radius * Math.cos(angle)), radius * Math.sin(angle));
+    const [x, y] = curl(t, s);
+    return new T.Vector2(mirror * x, rise * y);
   };
   for (let i = 0; i <= 44; i++) {
     const t = i / 44,
@@ -238,8 +297,7 @@ function scrollShape(s: number, mirror: number) {
       tangent = point(t + 0.0001)
         .sub(p)
         .normalize();
-    const half = 0.007 * (1 - 0.36 * t) + 0.002 * Math.pow(t, 6);
-    const normal = new T.Vector2(-tangent.y, tangent.x).multiplyScalar(half);
+    const normal = new T.Vector2(-tangent.y, tangent.x).multiplyScalar(strap(t) * weight);
     a.push(p.clone().add(normal));
     b.push(p.clone().sub(normal));
   }
@@ -253,45 +311,143 @@ function scrollShape(s: number, mirror: number) {
   });
 }
 
-function scroll(f: Fabrication, x: number, y: number, z: number, size: number, mirror: number) {
-  const s = Math.round(size * 500) / 500;
-  f.place(`scroll|${s}|${mirror}`, () => scrollShape(s, mirror), f.metals.iron, x, y, z);
+/** Rounded to half a millimetre, so that equal parts are modelled once. */
+const half = (value: number) => Math.round(value * 2000) / 2000;
+
+/** A curl of the given size. A negative `rise` turns it downwards. */
+function scroll(f: Fabrication, x: number, y: number, z: number, size: number, mirror: number, rise = 1, weight = 1) {
+  const s = half(size),
+    // Rounded towards zero, so a curl and its mirror image stay the same height.
+    k = Math.trunc(rise * 50) / 50;
+  f.place(`scroll|${s}|${mirror}|${k}|${weight}`, () => scrollShape(s, mirror, k, weight), f.metals.iron, x, y, z);
 }
 
-function ornament(f: Fabrication, kind: GateBuild["ornament"], x: number, y: number, r: number) {
+type OrnamentKind = Exclude<GateBuild["ornament"], "none">;
+/** Air kept above and below an ornament, twice over. */
+const pad = 0.012;
+/** The ornament scrolls are forged from a heavier strap than the crest. */
+const bold = 1.2;
+
+/**
+ * Dimensions of an ornament that stands on a bar and reaches `side` from the
+ * middle of it, being no more than `tall` high on either side. `core` is half
+ * the width of that bar.
+ */
+function measure(kind: OrnamentKind, side: number, tall: number, core: number) {
   if (kind === "scroll") {
-    scroll(f, x, y, 0.018, r, 1);
-    scroll(f, x, y, 0.018, r, -1);
-    f.bar(x, y, 0.026, 0.025, 0.039, 0.025, f.metals.bronze);
-  } else if (kind === "ring") {
-    const outer = Math.round(r * 500) / 500;
-    f.place(`ring|${outer}`, () => new T.TorusGeometry(outer, 0.008, 8, 40), f.metals.iron, x, y, 0.025);
-    f.place(`ring|${mm(outer * 0.46)}`, () => new T.TorusGeometry(outer * 0.46, 0.006, 8, 28), f.metals.iron, x, y, 0.025);
-    for (const side of [-1, 1]) f.bolt(x, y + side * outer, 0.036, 0.008);
-  } else if (kind === "diamond") {
+    // Each curl starts on a side face of the bar; its outer edge ends at `side`.
+    const root = core + 0.005,
+      size = Math.max(0.024, (side - root - 0.0086) / 1.633);
+    // A pair above and a mirrored pair below, where there is height for both:
+    // each side then reads as one forged C, and the pairs touch at the middle.
+    const both = Math.min(1.15, (tall - 0.0155) / (1.257 * size));
+    if (both >= 0.7) {
+      const lift = 0.438 * size * both + 0.0065;
+      return { size, rise: both, root, lift, high: lift + 0.819 * size * both + 0.009 };
+    }
+    const rise = Math.min(1.35, (tall - 0.009) / (0.635 * size));
+    return { size, rise, root, lift: 0, high: 0.635 * size * rise + 0.009 };
+  }
+  const size = side - (kind === "ring" ? 0.008 : 0.0086),
+    rise = Math.min(kind === "ring" ? size : size * 1.28, tall - 0.009);
+  return { size, rise, root: 0, lift: 0, high: rise + 0.009 };
+}
+
+/** One ornament in the plane of the bars, around the middle of its bar at (x, y). */
+function ornament(
+  f: Fabrication,
+  kind: OrnamentKind,
+  x: number,
+  y: number,
+  { size, rise, root, lift }: ReturnType<typeof measure>,
+  deep: number,
+) {
+  if (kind === "scroll") {
+    // A single pair climbs higher than it dips, so its root sits below the middle.
+    const middle = lift ? y : y - 0.19 * size * rise;
+    for (const way of [-1, 1]) {
+      const at = x + way * root;
+      if (!lift) scroll(f, at, middle, -0.007, size, way, rise, bold);
+      else {
+        for (const up of [1, -1]) scroll(f, at, y + up * lift, -0.007, size, way, up * rise, bold);
+        // The stem that makes the upper and the lower curl one piece.
+        f.bar(at, y, 0, 0.0168, 2 * lift, 0.0168);
+      }
+    }
+    // A forged collar goes right around the bar and the scroll stems.
+    const deepest = Math.max(deep, 0.0168) + 0.006;
+    f.bar(x, middle, 0, 2 * (root + 0.0098), lift ? 0.044 : 0.032, deepest, f.metals.bronze);
+    return;
+  }
+  if (kind === "ring") {
+    const outer = [half(size), half(rise)],
+      inner = [half(size * 0.46), half(rise * 0.46)];
+    for (const [[rx, ry], tube, around] of [
+      [outer, 0.008, 40],
+      [inner, 0.006, 28],
+    ] as const)
+      f.place(
+        `oval|${rx}|${ry}|${tube}`,
+        () => new T.TorusGeometry(rx, tube, 8, around).scale(1, ry / rx, 1),
+        f.metals.iron,
+        x,
+        y,
+        0,
+      );
+    // Links hold the inner ring on both sides; above and below, the bar itself does.
+    for (const way of [-1, 1])
+      f.bar(x + (way * (outer[0] + inner[0])) / 2, y, 0, outer[0] - inner[0], 0.011, 0.01);
+  } else {
     const path = [
-      [0, r * 1.28],
-      [r, 0],
-      [0, -r * 1.28],
-      [-r, 0],
-      [0, r * 1.28],
+      [0, rise],
+      [size, 0],
+      [0, -rise],
+      [-size, 0],
+      [0, rise],
     ];
     for (let i = 1; i < path.length; i++) {
       const [a, b] = path[i - 1],
         [c, d] = path[i];
+      // A little over length, so the corners close.
       f.bar(
         x + (a + c) / 2,
         y + (b + d) / 2,
-        0.027,
+        0,
         0.014,
-        Math.hypot(c - a, d - b),
+        Math.hypot(c - a, d - b) + 0.01,
         0.018,
         f.metals.iron,
         -Math.atan2(c - a, d - b),
       );
     }
-    f.bolt(x, y + r * 1.28, 0.04, 0.008);
   }
+  // Riveted to its bar at the top and the bottom.
+  for (const way of [-1, 1]) f.bolt(x, y + way * rise, deep / 2 + 0.0015, 0.008);
+}
+
+/**
+ * Which bars carry an ornament, counted from the middle one: mirrored, evenly
+ * apart, close to `wanted` bars from each other and none beyond `last`.
+ */
+function carriers(last: number, wanted: number, closest: number) {
+  let best = [0],
+    score = Infinity;
+  for (let apart = closest; apart <= wanted + 2; apart++)
+    // An even number of ornaments straddles the middle, which needs an even spacing.
+    for (const first of apart % 2 ? [0] : [0, apart / 2]) {
+      if (first > last) continue;
+      const side: number[] = [];
+      for (let n = first; n <= last; n += apart) side.push(n);
+      const at = [...side.filter(Boolean).map((n) => -n).reverse(), ...side];
+      // Neighbours would rather not share a bar, and one alone looks lost in a wide field.
+      const value =
+        Math.abs(apart - wanted) +
+        0.7 * (last - side[side.length - 1]) +
+        (apart === closest ? 1 : 0) +
+        (at.length === 1 ? 1 : 0);
+      if (value < score) [best, score] = [at, value];
+    }
+  return best;
 }
 
 const spear = [
@@ -318,25 +474,74 @@ const collar = [
   [0.013, 0.036],
 ];
 
-const weight = { slim: 0.7, medium: 1, heavy: 1.45 };
 const slatGap = { none: 0.002, small: 0.012, wide: 0.034 };
+/** Underside of the bottom rail, and its top. */
 const bottom = 0.055;
+const sill = bottom + 0.05;
+/** Half the height of the top rail. */
+const rail = 0.018;
+/** How far the lock and its lever reach in from the edge of a leaf. */
+const lockReach = 0.175;
 
-export type Bar = { id: string; x: number; bottom: number; top: number };
+/** The heights shared by the parts of a gate or fence field that is `h` tall. */
+function levels(build: GateBuild, h: number) {
+  // The lowest the top rail comes anywhere across it.
+  const lowest = build.top === "arch" ? h * 0.735 : build.top === "dip" ? h * 0.765 : h - 0.085;
+  return {
+    lowest,
+    middle: h * 0.205,
+    base: h * 0.36,
+    /** Undersides of the two rows of rings: clear of the rails at any height. */
+    collars: [Math.max(h * 0.22, h * 0.205 + 0.017), Math.min(h * 0.69, lowest - 0.066)],
+    lock: Math.min(h * 0.51, 1.05),
+  };
+}
+
+const depthOf = (profile: GateBuild["profile"], size: number, classic: boolean) =>
+  profile === "flat" ? size / 4 : profile === "standard" ? (classic ? 0.024 : 0.048) : size;
+
+export type Bar = { id: string; x: number; bottom: number; top: number; z: number };
 
 type Leaf = {
   width: number;
   height: number;
   /** Height of the top rail across the leaf, u 0 → 1. */
   edge: (u: number) => number;
-  /** The part of its section this leaf covers, 0 → 1, for placing ornaments. */
-  span: [number, number];
+  /** Which leaf of its section this is, and how many there are. */
+  place: number;
+  leaves: number;
   section: number;
   /** Bars already numbered in this section. */
   from: number;
+  /** There is a lock in this section: ornaments on every leaf of it keep clear. */
+  locked?: boolean;
   handle?: "left" | "right";
+  /** A sliding leaf has a flat pull, so that nothing catches as it passes a post. */
+  pull?: boolean;
   crest?: "left" | "right" | "center";
 };
+
+/** A curved top rail in one piece, so that it flows without joints. */
+function curvedRail(w: number, edge: (u: number) => number, slopeAt: (u: number) => number) {
+  const upper: T.Vector2[] = [],
+    lower: T.Vector2[] = [];
+  for (let i = 0; i <= 64; i++) {
+    const u = i / 64,
+      point = new T.Vector2((u - 0.5) * w, edge(u)),
+      out = new T.Vector2(-slopeAt(u), 1).setLength(rail);
+    upper.push(point.clone().add(out));
+    lower.push(point.sub(out));
+  }
+  return new T.ExtrudeGeometry(new T.Shape([...upper, ...lower.reverse()]), {
+    depth: 0.049,
+    bevelEnabled: true,
+    bevelSize: 0.0015,
+    bevelThickness: 0.0015,
+    bevelOffset: -0.0015,
+    bevelSegments: 1,
+    steps: 1,
+  }).translate(0, 0, -0.0245);
+}
 
 /** One framed field of ironwork, built around x = 0. Returns its upright bars. */
 function leaf(f: Fabrication, build: GateBuild, spec: Leaf, selected?: string) {
@@ -345,135 +550,198 @@ function leaf(f: Fabrication, build: GateBuild, spec: Leaf, selected?: string) {
   const classic = build.style === "classic";
   const x0 = -w / 2,
     x1 = w / 2;
+  const level = levels(build, h);
   const bars: Bar[] = [];
-  for (const x of [x0 + 0.018, x1 - 0.018]) {
+  const slopeAt = (u: number) => (edge(Math.min(1, u + 0.002)) - edge(Math.max(0, u - 0.002))) / (0.004 * w);
+  /** Half the width and the full depth of each upright bar, by where it stands. */
+  const uprights: { x: number; core: number; deep: number }[] = [];
+  f.part = "stile";
+  for (const x of [x0 + stileWidth / 2, x1 - stileWidth / 2]) {
     const top = edge(x < 0 ? 0 : 1);
-    f.bar(x, (bottom + top) / 2, 0, 0.036, top - bottom, 0.051);
+    f.bar(x, (bottom + top) / 2, 0, stileWidth, top - bottom, 0.051);
   }
+  f.part = "sill";
   f.bar(0, bottom + 0.025, 0, w, 0.05, 0.052);
-  const segments = build.top === "flat" ? 1 : 24;
-  for (let i = 0; i < segments; i++) {
-    const l = i / segments,
-      r = (i + 1) / segments,
-      dy = edge(r) - edge(l),
-      dx = (r - l) * w;
-    f.bar(
-      x0 + ((l + r) * w) / 2,
-      (edge(l) + edge(r)) / 2,
-      0,
-      Math.hypot(dx, dy) + 0.002,
-      0.036,
-      0.052,
-      m.iron,
-      Math.atan2(dy, dx),
-    );
-  }
+  f.part = "rail";
+  if (build.top === "flat") f.bar(0, edge(0), 0, w, 2 * rail, 0.052);
+  else f.fitted(curvedRail(w, edge, slopeAt));
 
-  const thick = Math.round((classic ? 17 : 26) * weight[build.weight]) / 1000;
+  const thick = barWidth(build);
+  // A rail that runs from stile to stile, welded just into each.
+  const between = w - 2 * stileWidth + 0.006;
+  let upper = level.base;
   if (build.style === "privacy") {
-    const rows = Math.max(5, Math.round(h / 0.102)),
-      step = (edge(0) - bottom - 0.075) / rows;
-    for (let i = 0; i < rows; i++)
-      f.bar(0, bottom + 0.05 + step * (i + 0.5), -0.002, w - 0.058, step - slatGap[build.gap], 0.028);
+    // Equal gaps above, between and below the slats.
+    const room = edge(0) - rail - sill,
+      rows = Math.max(5, Math.round(h / 0.102)),
+      gap = slatGap[build.gap],
+      slat = (room - gap * (rows + 1)) / rows;
+    f.part = "slat";
+    for (let i = 0; i < rows; i++) f.bar(0, sill + gap + slat / 2 + i * (slat + gap), -0.002, w - 0.058, slat, 0.028);
   } else if (build.horizontal) {
-    const room = edge(0) - bottom - 0.068,
-      rows = Math.max(3, Math.round(room / (barPitch(build) * 1.2)));
-    for (let i = 1; i < rows; i++) f.bar(0, bottom + 0.05 + (room * i) / rows, 0, w - 0.05, thick * 1.3, 0.03);
+    const room = edge(0) - rail - sill,
+      rows = Math.max(3, Math.round(room / (barPitch(build) * 1.2))),
+      size = thick * 1.3,
+      gap = (room - (rows - 1) * size) / rows;
+    const at = (i: number) => sill + gap * i + size * (i - 0.5);
+    // A solid lower part ends exactly on one of the bars, which becomes its rail.
+    let closing = 0;
+    if (build.base) {
+      closing = Math.min(rows - 1, Math.max(1, Math.round((level.base - sill) / (gap + size))));
+      // Never on the level of the lock.
+      while (spec.locked && closing > 1 && at(closing) > level.lock - 0.12) closing--;
+      upper = at(closing);
+    }
+    f.part = "bar";
+    for (let i = 1; i < rows; i++) if (i !== closing) f.bar(0, at(i), 0, w - 0.05, size, 0.03);
   } else {
-    const count = fieldSteps(w, build);
-    for (let i = 1; i < count; i++) {
-      const u = i / count,
-        x = x0 + w * u,
+    barPlaces(w, build).forEach((x, i) => {
+      const u = (x - x0) / w,
         top = edge(u);
-      const id = `${spec.section}:${spec.from + i}`;
+      const id = `${spec.section}:${spec.from + i + 1}`;
       const member = build.members[id];
       const metal = id === selected ? m.highlight : m.iron;
       const size = member?.thickness ? member.thickness / 1000 : thick;
       const profile = member?.profile ?? build.profile;
       const length = top - bottom,
         middle = (top + bottom) / 2;
-      if (profile === "round" || profile === "hex")
-        f.rod(x, middle, size / 2, length, profile === "round" ? 24 : 6, metal);
-      else {
-        const depth =
-          profile === "square" ? size : profile === "flat" ? size / 4 : classic ? 0.024 : 0.048;
-        f.bar(x, middle, 0, size, length, depth, metal);
+      const depth = depthOf(profile, size, classic);
+      // A six-sided bar shows a flat to the front, a little behind its corners.
+      uprights.push({ x, core: size / 2, deep: profile === "hex" ? depth * Math.cos(Math.PI / 6) : depth });
+      const turned = profile === "round" || profile === "hex";
+      f.part = "bar";
+      if (turned) f.rod(x, middle, size / 2, length, profile === "round" ? 24 : 6, metal);
+      else f.bar(x, middle, 0, size, length, depth, metal);
+
+      if ((member?.tip ?? build.tip !== "none") && !underCrest(build, id)) {
+        // Seated on the top face of the rail, also where the rail climbs steeply.
+        const slope = slopeAt(u);
+        const seat = top + Math.max(0.004, rail * Math.hypot(1, slope) - 0.015 * Math.abs(slope));
+        f.part = "tip";
+        if (build.tip === "ball") {
+          f.turned(x, seat, 0, neck, metal, 12);
+          f.place("tip-ball", () => new T.SphereGeometry(0.022, 16, 12), metal, x, seat + 0.044, 0);
+        } else f.turned(x, seat, 0, spear, metal, 6);
       }
-      const tipped = member?.tip ?? build.tip !== "none";
-      if (tipped && build.tip === "ball") {
-        f.turned(x, top + 0.018, 0, neck, metal, 12);
-        f.place("tip-ball", () => new T.SphereGeometry(0.022, 16, 12), metal, x, top + 0.062, 0);
-      } else if (tipped) f.turned(x, top + 0.018, 0, spear, metal, 6);
-      if (member?.collar ?? build.rings)
-        for (const y of [h * 0.22, h * 0.69])
-          f.turned(x, y, 0, collar, id === selected ? m.highlight : m.bronze, 12);
-      bars.push({ id, x, bottom, top });
-    }
-    f.bar(0, h * 0.205, 0.009, w - 0.035, 0.022, 0.035);
+      if (member?.collar ?? build.rings) {
+        // A ring always goes right around its bar, however thick that is.
+        const corner = turned ? size / 2 : Math.hypot(size, depth) / 2;
+        const grow = Math.max(1, Math.ceil(((corner + 0.0012) / 0.016) * 20) / 20);
+        const fitted = collar.map(([r, y]) => [mm(r * grow), y]);
+        f.part = "collar";
+        for (const y of level.collars) f.turned(x, y, 0, fitted, id === selected ? m.highlight : m.bronze, 12);
+      }
+      bars.push({ id, x, bottom, top, z: 0 });
+    });
+    f.part = "midrail";
+    f.bar(0, level.middle, 0.009, between, 0.022, 0.035);
   }
 
   if (build.base) {
-    const upper = h * 0.36;
-    f.bar(0, (bottom + 0.05 + upper) / 2, -0.016, w - 0.05, upper - bottom - 0.05, 0.007);
-    f.bar(0, upper, 0.006, w - 0.035, 0.026, 0.04);
+    f.part = "panel";
+    f.bar(0, (sill + upper) / 2, -0.016, w - 0.05, upper - sill, 0.007);
+    f.part = "baserail";
+    f.bar(0, upper, 0.006, between, 0.026, 0.04);
   }
 
   if (build.ornament !== "none") {
-    const count = Math.max(1, Math.round(w / 0.46)),
-      r = Math.min((w / count) * 0.22, h * 0.091);
-    const [from, to] = spec.span,
-      share = to - from;
-    const medallion = build.layout === "middle" && share === 1;
-    if (medallion) ornament(f, build.ornament, 0, h * 0.51, Math.min(w * 0.19, h * 0.13));
-    for (let i = 0; !medallion && i < count; i++) {
-      const u = from + (share * (i + 0.5)) / count;
-      if (build.layout === "middle" && Math.abs(u - 0.5) > (share * 0.5) / count + 1e-6) continue;
-      if (build.layout === "alternate" && Math.round(u * (count / share) - 0.5) % 2) continue;
-      ornament(f, build.ornament, x0 + ((i + 0.5) * w) / count, h * 0.51, r);
+    const kind = build.ornament;
+    // Ornaments live between the two rows of rings or rails, and clear of the lock.
+    const floor = Math.max(classic ? level.collars[0] + 0.036 : level.middle + 0.011, build.base ? upper + 0.013 : 0);
+    const ceiling = classic ? level.collars[1] : level.lowest - rail;
+    const tall = (ceiling - floor - 4 * pad) / 2;
+    const room = w / 2 - (spec.locked ? lockReach : stileWidth - 0.002);
+    // Every ornament stands on a bar and ends on the bars `span` places to either side.
+    const step = (w - 2 * stileWidth + thick) / (barPlaces(w, build).length + 1);
+    const reach = (bars: number, next = thick / 2) => bars * step - next + 0.0015;
+    let span = reach(1) < 0.065 ? 2 : 1;
+    const medallion = build.layout === "middle" && spec.leaves === 1;
+    if (medallion) {
+      const wanted = Math.min(w * 0.19, h * 0.13) * (kind === "scroll" ? 1.64 : 1);
+      const least = span;
+      span = Math.max(least, Math.round(wanted / step));
+      while (span > least && reach(span) > room) span--;
     }
+    const last = Math.max(0, Math.floor((room - reach(span)) / step + 1e-6));
+    const at = medallion ? [0] : carriers(last, Math.max(2 * span + 1, Math.round(0.44 / step)), 2 * span);
+    const total = at.length * spec.leaves;
+    const barAt = (x: number) => uprights.find((bar) => Math.abs(bar.x - x) < step / 2);
+    const { high } = measure(kind, Math.min(reach(span), room), tall, thick / 2);
+    const y = Math.min(ceiling - high - 2 * pad, Math.max(floor + high + 2 * pad, h * 0.51));
+    at.forEach((bar, i) => {
+      // Counted across the whole gate, so that both leaves mirror each other.
+      const n = spec.place * at.length + i;
+      if (build.layout === "alternate" && Math.min(n, total - 1 - n) % 2) return;
+      if (build.layout === "middle" && !medallion && i !== (spec.place ? 0 : at.length - 1)) return;
+      const x = bar * step;
+      // Measured to the bars as they are, also when one has been changed on its own.
+      const own = barAt(x);
+      if (!own) return;
+      // Reaching the thinner neighbour touches both: the weld just sinks deeper into the other.
+      const next = Math.min(...[-span, span].map((way) => barAt(x + way * step)?.core ?? thick / 2));
+      f.part = `ornament:${n}`;
+      ornament(f, kind, x, y, measure(kind, Math.min(reach(span, next), room), tall, own.core), own.deep);
+    });
   }
 
   if (build.crest && spec.crest) {
-    const r = Math.min(0.13, h * 0.075);
+    const r = crestSize(h);
     const at = spec.crest === "left" ? x0 + 0.02 : spec.crest === "right" ? x1 - 0.02 : 0;
-    const u = (at - x0) / w;
-    const y = edge(u) + r * 0.92;
-    if (spec.crest !== "right") scroll(f, at, y, -0.007, r, 1);
-    if (spec.crest !== "left") scroll(f, at, y, -0.007, r, -1);
-    f.bar(at, edge(u) + r * 0.7, 0, 0.022, r * 1.5, 0.022, m.bronze);
-    f.turned(at, edge(u) + r * 1.4, 0, spear, m.bronze, 6);
+    const ways = spec.crest === "center" ? [-1, 1] : spec.crest === "left" ? [1] : [-1];
+    const under = edge((at - x0) / w);
+    // The scrolls rest on the rail: touching it, never cutting through it,
+    // whether it is level, falls away from them or climbs under their curls.
+    let y = under;
+    for (const way of ways)
+      for (let t = 0; t <= 1.001; t += 0.025) {
+        const [px, py] = curl(t, r);
+        const clear = rail + strap(t) + 0.0014;
+        for (const side of [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1]) {
+          const u = (at + way * px + side * clear - x0) / w;
+          y = Math.max(y, edge(u) + clear * Math.sqrt(1 - side * side) - py);
+        }
+      }
+    const top = y + r * 0.55;
+    f.part = "crest";
+    for (const way of ways) scroll(f, at, y - 0.0015, -0.007, r, way);
+    f.bar(at, (under + top) / 2, 0, 0.022, top - under, 0.022, m.bronze);
+    f.turned(at, top - 0.004, 0, spear, m.bronze, 6);
   }
 
   if (spec.handle) {
     const inward = spec.handle === "left" ? 1 : -1;
-    const x = (spec.handle === "left" ? x0 : x1) + inward * 0.072,
-      y = Math.min(h * 0.51, 1.05);
-    f.bar(x, y, 0.035, 0.092, 0.225, 0.023);
-    for (const dy of [-0.086, 0.086]) f.bolt(x, y + dy, 0.051, 0.007);
-    f.turned(
-      x,
-      y + 0.008,
-      0.079,
-      [
-        [0.014, -0.025],
-        [0.019, -0.021],
-        [0.019, 0.016],
-        [0.012, 0.025],
-      ],
-      m.bronze,
-    );
-    f.bar(x + inward * 0.06, y + 0.029, 0.083, 0.15, 0.024, 0.026, m.bronze);
-    f.bar(x, y - 0.05, 0.05, 0.012, 0.026, 0.008, m.inset);
+    const side = spec.handle === "left" ? x0 : x1;
+    const x = side + inward * 0.048,
+      y = level.lock;
+    f.part = "lock";
+    // The case is welded to the stile and carries a face plate on top of it.
+    f.bar(side + inward * 0.045, y, 0, 0.09, 0.2, 0.058);
+    f.bar(x, y, 0.032, 0.06, 0.17, 0.006);
+    for (const dy of [-0.07, 0.07]) f.bolt(x, y + dy, 0.0355, 0.006);
+    f.bar(x + (spec.pull ? inward * 0.018 : 0), y - 0.042, 0.036, 0.011, 0.024, 0.003, m.inset);
+    if (spec.pull) {
+      const grip = x - inward * 0.008;
+      for (const dy of [-0.05, 0.05]) f.pin(grip, y + dy, 0.035, 0.052, 0.007, m.bronze);
+      f.bar(grip, y, 0.056, 0.016, 0.132, 0.012, m.bronze);
+    } else {
+      f.pin(x, y + 0.025, 0.035, 0.062, 0.015, m.bronze);
+      f.bar(x + inward * 0.049, y + 0.025, 0.068, 0.122, 0.022, 0.018, m.bronze);
+    }
   }
   return bars;
 }
 
-/** Barrel hinges at a leaf's pivot; the strap points into the leaf. */
-function hinges(f: Fabrication, h: number, inward: number) {
-  for (const level of [0.18, 0.67]) {
+/**
+ * Barrel hinges at a leaf's pivot. The barrel and its strap swing with the leaf;
+ * the lug that carries them stays on the post.
+ */
+function hinges(f: Fabrication, posts: Fabrication, pivot: number, h: number, top: number, inward: number) {
+  f.part = posts.part = "hinge";
+  // Both stay below the top rail, also on a low gate with an arched top.
+  for (const y of [h * 0.205 + 0.025, Math.min(h * 0.67, top - 0.15)]) {
     f.turned(
       0,
-      h * level,
+      y,
       0,
       [
         [0.016, 0],
@@ -486,8 +754,10 @@ function hinges(f: Fabrication, h: number, inward: number) {
       ],
       f.metals.bronze,
     );
-    f.bar(inward * 0.04, h * level + 0.05, 0.012, 0.085, 0.023, 0.02);
-    f.bolt(inward * 0.067, h * level + 0.05, 0.027, 0.006);
+    // The strap stays on the stile, short of the rails that start beside it.
+    f.bar(inward * 0.016, y + 0.05, 0.0295, 0.032, 0.026, 0.008);
+    f.bolt(inward * 0.018, y + 0.05, 0.034, 0.006);
+    posts.bar(pivot - inward * 0.019, y + 0.05, 0, 0.012, 0.03, 0.03);
   }
 }
 
@@ -509,6 +779,7 @@ function masonry(w: number, h: number, d: number, x: number, y: number, material
   const mesh = new T.Mesh(geometry, material);
   mesh.position.set(x, y, 0);
   mesh.castShadow = mesh.receiveShadow = true;
+  mesh.name = "wall";
   return mesh;
 }
 
@@ -533,7 +804,9 @@ export function buildIron(build: GateBuild, options: { stone?: T.Texture; forge?
   const focus = new T.Vector3();
   let focused = false;
   const width = build.sections.reduce((sum, item) => sum + item.width, 0) / 100;
-  const behind = build.sections.some((item) => item.lift) ? -0.15 : -0.075;
+  // A sliding leaf runs behind the posts, and further back where there is a wall.
+  const behind = build.sections.some((item) => item.lift) ? -0.195 : -0.115;
+  const onWall = (item?: Section) => item?.kind === "fence" && item.lift > 0;
   const starts: number[] = [];
   build.sections.reduce((x, item) => {
     starts.push(x);
@@ -547,10 +820,11 @@ export function buildIron(build: GateBuild, options: { stone?: T.Texture; forge?
     const x = i < build.sections.length ? starts[i] : width / 2;
     const h = Math.max(tall(build.sections[i - 1]), tall(build.sections[i]));
     height = Math.max(height, h);
+    fixed.part = "post";
     fixed.bar(x, h / 2, 0, 0.087, h, 0.087);
     fixed.bar(x, 0.014, 0, 0.138, 0.028, 0.138);
+    for (const dx of [-0.056, 0.056]) for (const dz of [-0.056, 0.056]) fixed.anchor(x + dx, 0.028, dz);
     postCap(fixed, x, h, build.cap);
-    for (const dx of [-0.052, 0.052]) fixed.bolt(x + dx, 0.023, 0.052, 0.006);
   }
 
   build.sections.forEach((section, index) => {
@@ -563,24 +837,40 @@ export function buildIron(build: GateBuild, options: { stone?: T.Texture; forge?
       w = right - left;
     const edge = profileOf(build.top, h);
     const [first] = leafWidths(section);
-    const record = (found: Bar[], x: number, y = 0) =>
-      bars.push(...found.map((bar) => ({ ...bar, x: bar.x + x, bottom: bar.bottom + y, top: bar.top + y })));
+    const record = (found: Bar[], x: number, y = 0, z = 0) =>
+      bars.push(...found.map((bar) => ({ ...bar, x: bar.x + x, bottom: bar.bottom + y, top: bar.top + y, z })));
 
     if (section.kind === "fence") {
       fixed.origin.set(middle, lift, 0);
       const found = leaf(
         fixed,
         build,
-        { width: first, height: h, edge, span: [0, 1], section: index, from: 0 },
+        { width: first, height: h, edge, place: 0, leaves: 1, section: index, from: 0 },
         options.selected,
       );
       fixed.origin.set(0, 0, 0);
       record(found, middle, lift);
+      // The field is carried by a bracket at each end of its two rails.
+      fixed.part = "bracket";
+      for (const [post, inward, u] of [
+        [starts[index], 1, 0],
+        [starts[index] + span, -1, 1],
+      ])
+        for (const y of [bottom + 0.025, edge(u)]) {
+          fixed.bar(post + inward * 0.054, lift + y, 0, 0.028, 0.032, 0.034);
+          fixed.bolt(post + inward * 0.054, lift + y, 0.0175, 0.005);
+        }
       if (lift) {
-        const centre = starts[index] + span / 2;
+        // The wall runs on to wrap its end posts, and stops short of a gate's leaf.
+        const before = build.sections[index - 1],
+          after = build.sections[index + 1];
+        const past = (next?: Section) => (onWall(next) ? 0 : next ? 0.046 : 0.075);
+        const from = starts[index] - past(before),
+          to = starts[index] + span + past(after);
+        const over = [before ? 0 : 0.012, after ? 0 : 0.012];
         walls.push(
-          masonry(span, lift - 0.035, 0.2, centre, (lift - 0.035) / 2, m.stone),
-          masonry(span, 0.04, 0.25, centre, lift - 0.015, m.coping),
+          masonry(to - from, lift - 0.035, 0.2, (from + to) / 2, (lift - 0.035) / 2, m.stone),
+          masonry(to - from + over[0] + over[1], 0.04, 0.25, (from + to - over[0] + over[1]) / 2, lift - 0.015, m.coping),
         );
       }
       if (!focused) focus.set(starts[index], height, 0.035);
@@ -591,7 +881,7 @@ export function buildIron(build: GateBuild, options: { stone?: T.Texture; forge?
       focused = true;
       const nudge = section.kind === "swing" ? 0.1 : section.side === "left" ? -w / 2 + 0.1 : w / 2 - 0.1;
       const handleSide = section.kind === "slide" ? -nudge : nudge;
-      focus.set(middle + handleSide, Math.min(h * 0.51, 1.05), 0.035);
+      focus.set(middle + handleSide, levels(build, h).lock, section.kind === "slide" ? behind + 0.035 : 0.035);
     }
 
     if (section.kind === "slide") {
@@ -605,29 +895,39 @@ export function buildIron(build: GateBuild, options: { stone?: T.Texture; forge?
           width: first,
           height: h,
           edge,
-          span: [0, 1],
+          place: 0,
+          leaves: 1,
           section: index,
           from: 0,
+          locked: true,
           handle: direction > 0 ? "left" : "right",
+          pull: true,
           crest: "center",
         },
         options.selected,
       );
       // Wheels under the leaf, running on the ground track.
+      f.part = "wheel";
       for (const x of [-w * 0.36, w * 0.36])
         f.place("wheel", () => new T.CylinderGeometry(0.036, 0.036, 0.03, 20).rotateX(Math.PI / 2), m.inset, x, 0.046, 0);
       group.add(f.finish());
       group.position.set(middle, 0, behind);
       root.add(group);
-      record(found, middle);
+      record(found, middle, 0, behind);
       const travel = direction * w * 0.98;
       movers.push((value) => (group.position.x = middle + travel * value));
       slides.push({ from: left, to: right, travel });
-      const track = w * 2;
-      fixed.bar(middle + (direction * w) / 2, 0.008, behind, track, 0.016, 0.035, m.inset);
-      const post = direction > 0 ? starts[index] + span : starts[index];
-      fixed.bar(post, h * 0.9, behind / 2, 0.05, 0.04, Math.abs(behind), m.inset);
-      fixed.place("guide", () => new T.CylinderGeometry(0.028, 0.028, 0.07, 18), m.bronze, post, h * 0.9, behind - 0.045);
+      fixed.part = "track";
+      fixed.bar(middle + (direction * w) / 2, 0.008, behind, w * 2, 0.016, 0.035, m.inset);
+      // A guide post stands behind the leaf and steadies it with a roller, set
+      // at the height of the top rail so that it passes above the bronze rings.
+      const gx = middle + direction * (first / 2 - 0.025),
+        gy = levels(build, h).lowest + 0.012,
+        gz = behind - 0.054;
+      fixed.part = "guide";
+      fixed.bar(gx, (gy - 0.035) / 2, gz, 0.05, gy - 0.035, 0.05, m.inset);
+      fixed.bar(gx, 0.008, gz, 0.1, 0.016, 0.07, m.inset);
+      fixed.place("guide", () => new T.CylinderGeometry(0.028, 0.028, 0.07, 18), m.bronze, gx, gy, gz);
       return;
     }
 
@@ -646,9 +946,11 @@ export function buildIron(build: GateBuild, options: { stone?: T.Texture; forge?
           width: first,
           height: h,
           edge: single ? edge : (u) => edge((u + (second ? 1 : 0)) / 2),
-          span: single ? [0, 1] : second ? [0.5, 1] : [0, 0.5],
+          place: second ? 1 : 0,
+          leaves: sides.length,
           section: index,
           from: numbered,
+          locked: true,
           handle: single ? (side < 0 ? "right" : "left") : second ? "left" : undefined,
           crest: single ? "center" : second ? "left" : "right",
         },
@@ -660,11 +962,17 @@ export function buildIron(build: GateBuild, options: { stone?: T.Texture; forge?
       mesh.position.x = offset;
       pivot.add(mesh);
       const joint = new Fabrication(m);
-      hinges(joint, h, -side);
+      hinges(joint, fixed, pivot.position.x, h, edge(side < 0 ? 0 : 1), -side);
       pivot.add(joint.finish());
       root.add(pivot);
       record(found, pivot.position.x + offset);
       movers.push((value) => (pivot.rotation.y = -side * value * Math.PI * 0.49));
+    }
+    if (single) {
+      // The keeper on the post that the latch closes into.
+      const post = sides[0] < 0 ? starts[index] + span : starts[index];
+      fixed.part = "keeper";
+      fixed.bar(post + sides[0] * 0.0485, levels(build, h).lock, 0, 0.012, 0.09, 0.04, m.inset);
     }
   });
 
@@ -695,6 +1003,7 @@ export function buildIron(build: GateBuild, options: { stone?: T.Texture; forge?
     dispose() {
       root.traverse((item) => {
         if (item instanceof T.InstancedMesh) item.dispose();
+        else if (item instanceof T.Mesh && item.userData.fitted) item.geometry.dispose();
       });
       walls.forEach((wall) => wall.geometry.dispose());
       own?.dispose();

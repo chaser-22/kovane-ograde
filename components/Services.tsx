@@ -17,8 +17,8 @@ function Fence() {
     <>
       <path data-stroke d="M8 232H312" />
       <path data-stroke d="M30 232V52H42V232M278 232V52H290V232M26 52H46M274 52H294" />
-      <circle data-stroke cx="36" cy="43" r="8" />
-      <circle data-stroke cx="284" cy="43" r="8" />
+      <circle data-stroke cx="36" cy="44" r="8" />
+      <circle data-stroke cx="284" cy="44" r="8" />
       <path data-stroke d="M42 84H278M42 96H278M42 200H278M42 212H278" />
       {bars.map((x) => (
         <path data-stroke key={x} d={`M${x} 212V68M${x - 4} 68 ${x} 54l4 14Z`} />
@@ -36,22 +36,35 @@ function arch(x: number) {
   return 108 - 52 * t * t * (3 - 2 * t);
 }
 
+// The two leaves, each from its post to its meeting stile.
+const leaves = [
+  [38, 156],
+  [164, 282],
+];
+
 function Gate() {
   const rail = (drop: number) =>
-    Array.from({ length: 62 }, (_, i) => `${i ? "L" : "M"}${38 + i * 4} ${(arch(38 + i * 4) + drop).toFixed(1)}`).join(
-      "",
-    );
+    leaves
+      .map(([from, to]) =>
+        Array.from({ length: 31 }, (_, i) => {
+          const x = from + ((to - from) * i) / 30;
+          return `${i ? "L" : "M"}${x.toFixed(1)} ${(arch(x) + drop).toFixed(1)}`;
+        }).join(""),
+      )
+      .join("");
+  // Four bars in each leaf, with the same gap everywhere.
+  const bars = leaves.flatMap(([from, to]) => [1, 2, 3, 4].map((i) => from + ((to - from) * i) / 5));
   return (
     <>
       <path data-stroke d="M8 232H312" />
       <path data-stroke d="M24 232V70H38V232M282 232V70H296V232M20 70H42M278 70H300" />
       <path data-stroke d={rail(0)} />
       <path data-stroke d={rail(10)} />
-      {[62, 86, 110, 134, 186, 210, 234, 258].map((x) => (
+      {bars.map((x) => (
         <path data-stroke key={x} d={`M${x} 224V${(arch(x) + 10).toFixed(1)}`} />
       ))}
-      <path data-stroke d={`M156 232V${arch(156) - 8}M164 232V${arch(164) - 8}`} />
-      <path data-stroke d="M38 150H282M38 160H282M38 214H282M38 224H282" />
+      <path data-stroke d={`M156 224V${arch(156).toFixed(1)}M164 224V${arch(164).toFixed(1)}`} />
+      <path data-stroke d={[150, 160, 214, 224].map((y) => `M38 ${y}H156M164 ${y}H282`).join("")} />
       <path data-stroke d={spiral(156, 187, 19, -1, 1) + spiral(164, 187, 19, 1, 1)} />
       <Spark x={164} y={155} />
     </>
