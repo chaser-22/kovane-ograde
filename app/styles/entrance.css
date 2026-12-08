@@ -19,7 +19,7 @@
   background: #6f6a55 url("/showroom/entrance.webp") center / cover;
 }
 /* Each still is cut for its shape of screen, so the 3D fades in without a jump. */
-@media (max-aspect-ratio: 9/10) {
+@media (max-aspect-ratio: 123/100) {
   .entrance-view {
     background-image: url("/showroom/entrance-tablet.webp");
   }

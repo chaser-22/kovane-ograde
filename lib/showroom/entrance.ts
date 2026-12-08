@@ -101,7 +101,7 @@ export class EntranceScene implements LiveScene {
     if (portrait === this.portrait || !this.stone) return;
     this.portrait = portrait;
     this.clearGate();
-    // Narrow screens get a taller, tighter leaf so the ironwork stays legible.
+    // Narrow and squarish screens get a taller, tighter leaf so the ironwork stays legible.
     this.gate = buildIron(concept("classic", "black", portrait ? 262 : 380, portrait ? 204 : 180, "sphere"));
     this.masonry = entranceMasonry(this.gate.width, this.gate.height, this.stone);
     this.scene.add(this.gate.root, this.masonry);
@@ -128,7 +128,8 @@ export class EntranceScene implements LiveScene {
     this.pipeline.setSize(width, height);
     this.aspect = width / height;
     this.height = height;
-    this.layout(this.aspect < 0.9);
+    // Below this shape the wide gate would no longer fit at the same distance.
+    this.layout(this.aspect < 1.23);
   }
 
   render({ progress, time: now, x, y }: SceneFrame) {
@@ -165,15 +166,17 @@ export class EntranceScene implements LiveScene {
     camera.projectionMatrix.elements[9] = shift;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 
-    // Size the photograph once for the widest view so only the camera moves it.
+    // The house is sized to the gate, not to the screen: the stills are cropped by
+    // CSS, so only then do they line up with this first frame on every screen.
+    // Only the camera moves the photograph after that.
     const distance = start + 14;
-    const visible = 2 * distance * Math.tan(degToRad(portrait ? 26 : 23));
-    const size = Math.max(distance * 0.98, (visible * this.aspect) / (1672 / 941)) * 1.1;
+    const scale = !portrait ? 6.29 : this.aspect > 0.6 ? 5.61 : 7.3;
+    // Screens wider than 22:10 enlarge it rather than show its edge.
+    const widest = distance * Math.tan(degToRad(portrait ? 26 : 23)) * this.aspect + 0.5;
+    const size = Math.max((scale * distance) / start, widest / (0.438 * (1672 / 941)));
     this.villa.scale.setScalar(size);
-    // Nudged left to centre the door, but never so far that its edge shows on a wide screen.
-    const photo = size * (1672 / 941);
-    const spare = Math.max(0, (photo - visible * this.aspect) / 2 - 0.5);
-    this.villa.position.set(-Math.min(0.062 * photo, spare), 1.32 + size * 0.07, -14);
+    // Nudged left to centre the door.
+    this.villa.position.set(-0.062 * size * (1672 / 941), 1.32 + size * 0.07, -14);
     this.backdrop.uniforms.blur.value = 0.95 * (1 - forward);
 
     const door = new T.Vector3(0, 1.4, -14).project(camera);

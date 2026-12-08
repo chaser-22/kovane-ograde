@@ -6,8 +6,8 @@ import { Arrow } from "./Brand";
 
 // The still for this shape of screen is wanted before anything else.
 const stills = [
-  ["entrance", "(min-aspect-ratio: 901/1000)"],
-  ["entrance-tablet", "(min-aspect-ratio: 601/1000) and (max-aspect-ratio: 9/10)"],
+  ["entrance", "(min-aspect-ratio: 1231/1000)"],
+  ["entrance-tablet", "(min-aspect-ratio: 601/1000) and (max-aspect-ratio: 123/100)"],
   ["entrance-mobile", "(max-aspect-ratio: 3/5)"],
 ];
 

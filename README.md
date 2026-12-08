@@ -74,11 +74,11 @@ The logo was supplied by the firm. The gate geometry and the service drawings we
 | File in `public/showroom` | Used for |
 | --- | --- |
 | `villa-hd.webp` | Backdrop of the 3D entrance |
-| `entrance.webp`, `entrance-tablet.webp`, `entrance-mobile.webp` | Entrance still for wide, upright-tablet and phone screens: shown while 3D loads, for reduced motion and without WebGL |
+| `entrance.webp`, `entrance-tablet.webp`, `entrance-mobile.webp` | Entrance still for wide, squarish or tablet, and phone screens: shown while 3D loads, for reduced motion and without WebGL |
 | `concept-*.webp` | Style thumbnails in the Studio |
 | `limestone.webp` | Stone texture |
 
-The stills must match the first frame of the 3D scene, or the picture jumps when the scene fades in. To re-capture them, use the `window.__entrance` handle available in development: call `resize(2200, 1000)` (tablet `1080, 1200`, phone `780, 1688`), set `since = 0`, call `render({ progress: 0, time: 0, dt: 0.016, x: 0, y: 0 })`, then `canvas.toDataURL("image/webp", 0.82)` in the same task. The screen shapes that use each still are in `app/styles/entrance.css` and `components/Entrance.tsx`.
+The stills must match the first frame of the 3D scene, or the picture jumps when the scene fades in. To re-capture them, use the `window.__entrance` handle available in development: call `resize(2200, 1000)` (tablet `1464, 1200`, phone `780, 1760`; each is the widest or tallest screen of its group, so keep these shapes), set `since = 0`, call `render({ progress: 0, time: 0, dt: 0.016, x: 0, y: 0 })`, then `canvas.toDataURL("image/webp", 0.82)` in the same task. The screen shapes that use each still are in `app/styles/entrance.css` and `components/Entrance.tsx`.
 
 The screenshots in `docs/showroom` show the earlier design.
 
