@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import {
-  applyStyle,
   barIds,
   decodeDesign,
   defaultDesign,
@@ -12,8 +11,6 @@ import {
   rules,
   summary,
   type Design,
-  type Finish,
-  type GateStyle,
   type Member,
 } from "../lib/catalog";
 import { getLenis } from "../lib/motion";
@@ -120,22 +117,6 @@ export function GateStudio({ onQuote }: { onQuote: (selection: QuoteSelection) =
       at: Date.now(),
     });
   };
-
-  // The collection section can hand a concept straight to the Studio.
-  useEffect(() => {
-    function preset(event: Event) {
-      const { style, finish } = (event as CustomEvent<{ style: GateStyle; finish: Finish }>).detail;
-      dispatch({
-        type: "change",
-        update: (current) => ({ ...applyStyle(current, style), product: "drive", finish }),
-        at: Date.now(),
-      });
-      setTab("look");
-      setOnHouse(false);
-    }
-    window.addEventListener("studio:preset", preset);
-    return () => window.removeEventListener("studio:preset", preset);
-  }, []);
 
   // A shared link carries its design in the address.
   useEffect(() => {

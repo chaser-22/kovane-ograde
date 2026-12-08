@@ -11,9 +11,8 @@ import { scrollToSection, setLenis } from "../lib/motion";
 
 /**
  * Page-wide motion, declared in markup:
- * data-split (headline lines), data-words (scroll-lit words), data-rise,
- * data-draw (SVG strokes), data-parallax, data-open (gate-like reveal),
- * data-marquee and data-magnetic.
+ * data-split (headline lines), data-rise, data-draw (SVG strokes)
+ * and data-magnetic.
  */
 export function Motion() {
   useEffect(() => {
@@ -55,23 +54,6 @@ export function Motion() {
             }),
         }),
       );
-      all("[data-words]").forEach((element) =>
-        SplitText.create(element, {
-          type: "words",
-          autoSplit: true,
-          onSplit: (self) =>
-            gsap.fromTo(
-              self.words,
-              { opacity: 0.1 },
-              {
-                opacity: 1,
-                ease: "none",
-                stagger: 0.12,
-                scrollTrigger: { trigger: element, start: "top 82%", end: "bottom 52%", scrub: true },
-              },
-            ),
-        }),
-      );
       all("[data-rise]").forEach((element) =>
         gsap.from(element, {
           y: 44,
@@ -89,44 +71,6 @@ export function Motion() {
           scrollTrigger: { trigger: element, start: "top 85%", end: "center 45%", scrub: true },
         }),
       );
-      all("[data-parallax]").forEach((element) => {
-        const amount = Number(element.dataset.parallax) || 8;
-        gsap.fromTo(
-          element,
-          { yPercent: -amount },
-          {
-            yPercent: amount,
-            ease: "none",
-            scrollTrigger: { trigger: element.parentElement, start: "top bottom", end: "bottom top", scrub: true },
-          },
-        );
-      });
-      all("[data-open]").forEach((element) =>
-        gsap.fromTo(
-          element,
-          { clipPath: "inset(14% 50% 14% 50%)" },
-          {
-            clipPath: "inset(0% 0% 0% 0%)",
-            ease: "none",
-            scrollTrigger: { trigger: element, start: "top 85%", end: "top 8%", scrub: true },
-          },
-        ),
-      );
-      all("[data-marquee]").forEach((element) => {
-        const loop = gsap.to(element, { xPercent: -50, duration: 38, ease: "none", repeat: -1 });
-        const settle = gsap.to(loop, { timeScale: 1, duration: 0.8, paused: true });
-        ScrollTrigger.create({
-          trigger: element,
-          start: "top bottom",
-          end: "bottom top",
-          onToggle: (self) => (self.isActive ? loop.resume() : loop.pause()),
-          // The band speeds up with the scroll, then settles.
-          onUpdate: (self) => {
-            loop.timeScale(1 + Math.min(5, Math.abs(self.getVelocity()) / 350));
-            settle.invalidate().restart();
-          },
-        });
-      });
       void document.fonts.ready.then(() => ScrollTrigger.refresh());
 
       return () => {

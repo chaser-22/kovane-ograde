@@ -1,6 +1,6 @@
 # Monte Kov
 
-The website of Monte Kov, Danilovgrad (fences, gates and wrought-iron furniture), in Montenegrin. It is built around one idea, **Beyond the Gate**: a gate that opens as you scroll, the firm's services, three design concepts, the path from sketch to steel, a Gate Studio and an inquiry the visitor sends by e-mail or copies.
+The website of Monte Kov, Danilovgrad (fences, gates and wrought-iron furniture), in Montenegrin. It is built around one idea, **Beyond the Gate**: a gate that opens as you scroll, the firm's services, a Gate Studio and an inquiry the visitor sends by e-mail or copies.
 
 ## Develop locally
 
@@ -28,11 +28,7 @@ npm start
 | --- | --- | --- |
 | Header and mobile menu | `components/Header.tsx` | |
 | Entrance (hero) | `components/Entrance.tsx` | `lib/showroom/entrance.ts`, `masonry.ts` |
-| Manifest | `components/Manifest.tsx` | |
 | Services (`#usluge`) | `components/Services.tsx` | |
-| Collection (`#radovi`) | `components/Collection.tsx` | `lib/showroom/collection.ts` |
-| Craft (`#izrada`) | `components/Craft.tsx` | `lib/showroom/craft.ts` |
-| Beyond | `components/Beyond.tsx` | |
 | Studio (`#studio`) | `components/Studio.tsx`, `components/studio/` | `lib/showroom/scene.ts` |
 | Inquiry (`#kontakt`) | `components/Inquiry.tsx` | |
 | Footer | `components/Footer.tsx` | |
@@ -61,9 +57,9 @@ By style: **Klasična** offers bar tips, ornaments, bronze rings and (gates only
 
 ## Motion
 
-`lib/use-scene.ts` runs each scroll-driven 3D section: it creates the scene when the section is near, draws only while it is visible and lowers resolution on slow devices. Smooth scrolling (Lenis) and text and image reveals (GSAP) are in `components/Motion.tsx`, driven by `data-*` attributes in the markup.
+`lib/use-scene.ts` runs the scroll-driven 3D entrance: it creates the scene when the section is near, draws only while it is visible and lowers resolution on slow devices. Smooth scrolling (Lenis) and text and drawing reveals (GSAP) are in `components/Motion.tsx`, driven by `data-*` attributes in the markup.
 
-Visitors who prefer reduced motion get a still entrance, a three-card collection and a plain list of craft steps. The same layout is used if WebGL cannot start. Headlines and links do not depend on an animation to appear.
+Visitors who prefer reduced motion get a still entrance, which is also used if WebGL cannot start. Headlines and links do not depend on an animation to appear.
 
 ## Property visualization
 
@@ -71,15 +67,17 @@ The Studio's **Na kući** tab accepts JPG, PNG and WebP files up to 15 MB, or th
 
 ## Assets
 
-The logo was supplied by the firm. The gate geometry and the service drawings were authored for this project. The limestone texture and the Adriatic architectural and workshop photographs are AI-generated concept imagery. Three.js is MIT licensed; GSAP and Lenis are used under their own licences. Replace concepts with client-approved material before presenting anything as actual work.
+The logo was supplied by the firm. The gate geometry and the service drawings were authored for this project. The limestone texture and the Adriatic architectural photographs are AI-generated concept imagery. Three.js is MIT licensed; GSAP and Lenis are used under their own licences. Replace concepts with client-approved material before presenting anything as actual work.
 
 | File in `public/showroom` | Used for |
 | --- | --- |
 | `villa-hd.webp` | Backdrop of the 3D entrance |
 | `entrance.webp`, `entrance-mobile.webp` | Entrance still shown while 3D loads, for reduced motion and without WebGL |
-| `concept-*.webp` | Style thumbnails and the still collection |
+| `concept-*.webp` | Style thumbnails in the Studio |
 | `limestone.webp` | Stone texture |
 
 To re-capture the two entrance stills after changing the scene, use the `window.__entrance` handle available in development: call `resize(1920, 1080)` (or `780, 1688`), `render(...)`, then `canvas.toDataURL("image/webp")` in the same task.
 
 The screenshots in `docs/showroom` show the earlier design.
+
+The longer page, with the collection, craft and concept-photo sections, is kept on the `backup/full-page` branch.

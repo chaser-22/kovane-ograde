@@ -61,8 +61,8 @@ export function Entrance() {
             <a className="button button-light" href="#studio" data-magnetic>
               Dizajnirajte svoju kapiju <Arrow />
             </a>
-            <a className="button button-ghost" href="#radovi">
-              Istražite radove
+            <a className="button button-ghost" href="#kontakt">
+              Zatražite ponudu
             </a>
           </div>
           <span className="entrance-note">Konceptualni prikaz</span>

@@ -7,8 +7,6 @@ import { useReducedMotion } from "./motion";
 export type SceneFrame = {
   /** 0 → 1 while the section's sticky stage is pinned. */
   progress: number;
-  /** 0 → 1 while the section travels up into the viewport. */
-  enter: number;
   time: number;
   dt: number;
   /** Pointer, -1 → 1 from the viewport centre. */
@@ -25,6 +23,7 @@ export type LiveScene = {
 };
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
+const maxPixels = 3_200_000;
 
 /**
  * Lazily builds a WebGL scene as its section approaches, renders it only while
@@ -35,13 +34,11 @@ export function useScene({
   host,
   create,
   onFrame,
-  maxPixels = 3_200_000,
 }: {
   section: RefObject<HTMLElement | null>;
   host: RefObject<HTMLElement | null>;
   create: () => Promise<LiveScene>;
   onFrame?: (frame: SceneFrame) => void;
-  maxPixels?: number;
 }) {
   const reduced = useReducedMotion();
   const callback = useRef(onFrame);
@@ -83,7 +80,7 @@ export function useScene({
       progress = progress < 0 ? target : progress + (target - progress) * damp;
       x += (targetX - x) * damp * 0.5;
       y += (targetY - y) * damp * 0.5;
-      const frame = { progress, enter: clamp((view - rect.top) / view), time, dt, x, y };
+      const frame = { progress, time, dt, x, y };
       callback.current?.(frame);
       const width = stage.clientWidth,
         height = stage.clientHeight;
@@ -146,5 +143,5 @@ export function useScene({
       scene?.dispose();
       node.toggleAttribute("data-static", false);
     };
-  }, [section, host, create, reduced, maxPixels]);
+  }, [section, host, create, reduced]);
 }

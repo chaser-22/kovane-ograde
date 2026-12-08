@@ -346,7 +346,7 @@ export function resolve(design: Design): GateBuild {
   };
 }
 
-/** A fixed concept for the entrance, collection and craft scenes. */
+/** A fixed concept for the entrance scene. */
 export function concept(
   style: GateStyle,
   finish: Finish,

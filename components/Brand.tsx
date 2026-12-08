@@ -3,8 +3,6 @@ import { address, company, mailto, mapUrl, tel } from "../lib/company";
 
 export const sections = [
   ["usluge", "Usluge"],
-  ["radovi", "Radovi"],
-  ["izrada", "Izrada"],
   ["studio", "Studio"],
   ["kontakt", "Kontakt"],
 ] as const;

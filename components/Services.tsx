@@ -109,7 +109,7 @@ export function Services() {
       <div className="shell">
         <p className="eyebrow">Šta radimo</p>
         <h2 id="services-title" data-split>
-          Ograde, kapije, <em>kovani namještaj.</em>
+          Više od ograde. <em>Potpis vašeg doma.</em>
         </h2>
         <ul className="services-grid">
           {services.map((service) => (
