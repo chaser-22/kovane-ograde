@@ -3,8 +3,9 @@
 import Image from "next/image";
 import { useRef, useState, type FormEvent, type RefObject } from "react";
 import { describeGate } from "../lib/catalog";
+import { company } from "../lib/company";
 import { scrollToSection } from "../lib/motion";
-import { Arrow, instagram } from "./Brand";
+import { Arrow, ContactList } from "./Brand";
 import { GateStudio, type QuoteSelection } from "./Studio";
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
@@ -27,8 +28,10 @@ function Inquiry({
   const [manualCopy, setManualCopy] = useState("");
   const fallback = useRef<HTMLTextAreaElement>(null);
 
-  async function copyInquiry(event: FormEvent<HTMLFormElement>) {
+  async function prepareInquiry(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // Enter in a field submits through the first button, the e-mail one.
+    const copy = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "copy";
     const data = new FormData(event.currentTarget);
     const value = (name: string) => String(data.get(name) ?? "").trim();
     setManualCopy("");
@@ -36,8 +39,9 @@ function Inquiry({
       setStatus("Popunite sva polja za upit.");
       return;
     }
+    const subject = `Upit za ponudu — ${company.name}`;
     const message = [
-      "Upit za ponudu — Kovane Ograde MNE",
+      subject,
       `Ime: ${value("name")}`,
       `Kontakt: ${value("contact")}`,
       `Lokacija: ${value("location")}`,
@@ -47,9 +51,23 @@ function Inquiry({
     ]
       .filter(Boolean)
       .join("\n");
+    if (!copy) {
+      const body = encodeURIComponent(message.replace(/\r?\n/g, "\r\n"));
+      window.location.href = `mailto:${company.email}?subject=${encodeURIComponent(subject)}&body=${body}`;
+      setStatus(
+        [
+          "Otvara se vaša e-mail aplikacija. Upit je poslat tek kada ga tamo pošaljete.",
+          selection?.image ? "Priložite i preuzeti prikaz (PNG)." : "",
+          `Ako se ništa ne otvori, kopirajte upit i pošaljite ga na ${company.email}.`,
+        ]
+          .filter(Boolean)
+          .join(" "),
+      );
+      return;
+    }
     try {
       await navigator.clipboard.writeText(message);
-      setStatus("Upit je kopiran. Možete ga zalijepiti u poruku na Instagramu.");
+      setStatus("Upit je kopiran. Zalijepite ga u e-mail ili u poruku na Instagramu.");
     } catch {
       setManualCopy(message);
       setStatus("Označite i kopirajte tekst upita iz polja ispod.");
@@ -67,18 +85,18 @@ function Inquiry({
         <div className="inquiry-intro">
           <p className="eyebrow">Kontakt</p>
           <h2 id="inquiry-title" tabIndex={-1} ref={heading}>
-            Razgovarajmo <em>o vašem ulazu.</em>
+            Razgovarajmo <em>o vašoj ideji.</em>
           </h2>
           <p>
-            Kopirajte detalje upita i pošaljite ih putem Instagrama. Ako ste dodali fotografiju, preuzmite i prikaz kao
-            PNG prilog.
+            Pošaljite upit e-mailom ili ga kopirajte za poruku na Instagramu. Možete nas i pozvati. Ako ste dodali
+            fotografiju, preuzmite prikaz kao PNG i priložite ga poruci.
           </p>
-          <a className="text-link" href={instagram}>
-            Otvorite Instagram <Arrow />
-          </a>
-          <p className="inquiry-privacy">Podaci ostaju u vašem pregledaču. Ova stranica ništa ne šalje niti čuva.</p>
+          <ContactList />
+          <p className="inquiry-privacy">
+            Ova stranica ništa ne šalje niti čuva. Upit odlazi tek kada ga sami pošaljete.
+          </p>
         </div>
-        <form onSubmit={copyInquiry}>
+        <form onSubmit={prepareInquiry}>
           <div className="selection" aria-live="polite">
             {selection?.still && (
               <Image src={selection.still} alt="Vaš odabrani dizajn" width={720} height={445} unoptimized />
@@ -107,11 +125,14 @@ function Inquiry({
             <textarea name="message" rows={4} maxLength={2000} data-lenis-prevent {...required} />
           </label>
           <div className="inquiry-actions">
-            <button className="button button-bronze" data-magnetic>
-              Kopirajte upit <Arrow />
+            <button className="button button-bronze" name="channel" value="email" data-magnetic>
+              Pošaljite e-mailom <Arrow />
+            </button>
+            <button className="button button-ghost" name="channel" value="copy">
+              Kopirajte upit
             </button>
             {selection?.image && (
-              <a className="text-link" download="kovane-ograde-koncept.png" href={selection.image}>
+              <a className="text-link" download="monte-kov-koncept.png" href={selection.image}>
                 Preuzmite prikaz (PNG)
               </a>
             )}

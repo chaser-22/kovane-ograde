@@ -46,6 +46,12 @@
 .inquiry-intro > p {
   max-width: 40ch;
 }
+.inquiry-intro .contacts {
+  justify-self: stretch;
+  padding-block: 1.4rem;
+  border-block: 1px solid rgb(185 161 125 / 0.28);
+  font-size: 1.05rem;
+}
 .inquiry .inquiry-privacy {
   font-size: 0.76rem;
   color: #c7c1b6;

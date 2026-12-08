@@ -82,6 +82,102 @@
   rotate: 45deg;
 }
 
+/* What the firm makes. */
+.services {
+  padding-block: clamp(6rem, 10vw, 10rem) clamp(4rem, 6vw, 6rem);
+  background: var(--iron-deep);
+  color: var(--ivory);
+}
+.services .eyebrow {
+  color: var(--bronze-light);
+}
+.services h2 {
+  max-width: 14ch;
+  font-size: clamp(3rem, 7vw, 7.6rem);
+  line-height: 0.92;
+}
+.services h2 em {
+  color: var(--bronze-light);
+}
+.services-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1.5rem, 3.5vw, 3.5rem);
+  margin: clamp(3rem, 6vw, 5.5rem) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.services-grid li {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  justify-items: start;
+  gap: 0.9rem;
+  padding-top: 1.6rem;
+  border-top: 1px solid rgb(185 161 125 / 0.28);
+}
+.services figure {
+  justify-self: stretch;
+  margin-bottom: 0.8rem;
+}
+.services svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  fill: none;
+  stroke: var(--bronze);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+.services svg .spark {
+  stroke: var(--ember);
+}
+.services svg .spark circle {
+  fill: var(--ember);
+}
+.services figcaption {
+  margin-top: 0.7rem;
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #aba698;
+}
+.services h3 {
+  font-size: clamp(2rem, 2.8vw, 3rem);
+}
+.services-grid p {
+  max-width: 36ch;
+  font-size: 0.9rem;
+  color: #cbc6ba;
+}
+.services-promises {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1.2rem 2.5rem;
+  margin: clamp(3.5rem, 6vw, 5.5rem) 0 0;
+  padding: 2rem 0 0;
+  border-top: 1px solid rgb(185 161 125 / 0.28);
+  list-style: none;
+}
+.services-promises li {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-family: var(--serif);
+  font-size: clamp(1.7rem, 2.7vw, 2.9rem);
+  font-style: italic;
+  line-height: 1.15;
+}
+.services-promises li::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--ember);
+  rotate: 45deg;
+}
+
 /* One stage, three gates: the scroll wipes one concept into the next. */
 .collection {
   position: relative;
@@ -494,6 +590,14 @@
 @media (max-width: 900px) {
   .manifest-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .services-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.5rem;
+  }
+  .services figure {
+    justify-self: center;
+    width: min(100%, 420px);
   }
   .collection-head {
     top: 84px;

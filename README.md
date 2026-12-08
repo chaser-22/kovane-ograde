@@ -1,6 +1,6 @@
-# Kovane Ograde MNE
+# Monte Kov
 
-Phase 1 is a Montenegrin-language website prototype built around one idea, **Beyond the Gate**: a gate that opens as you scroll, three design concepts, the path from sketch to steel, a Gate Studio and a copyable inquiry.
+The website of Monte Kov, Danilovgrad (fences, gates and wrought-iron furniture), in Montenegrin. It is built around one idea, **Beyond the Gate**: a gate that opens as you scroll, the firm's services, three design concepts, the path from sketch to steel, a Gate Studio and an inquiry the visitor sends by e-mail or copies.
 
 ## Develop locally
 
@@ -29,6 +29,7 @@ npm start
 | Header and mobile menu | `components/Header.tsx` | |
 | Entrance (hero) | `components/Entrance.tsx` | `lib/showroom/entrance.ts`, `masonry.ts` |
 | Manifest | `components/Manifest.tsx` | |
+| Services (`#usluge`) | `components/Services.tsx` | |
 | Collection (`#radovi`) | `components/Collection.tsx` | `lib/showroom/collection.ts` |
 | Craft (`#izrada`) | `components/Craft.tsx` | `lib/showroom/craft.ts` |
 | Beyond | `components/Beyond.tsx` | |
@@ -36,7 +37,8 @@ npm start
 | Inquiry (`#kontakt`) | `components/Inquiry.tsx` | |
 | Footer | `components/Footer.tsx` | |
 
-- **Contact:** the Instagram address and navigation list are in `components/Brand.tsx`. Add a phone or e-mail only after the client confirms it.
+- **Contact:** phone, e-mail, address and Instagram are in `lib/company.ts`; every part of the page and the search-engine data in `app/layout.tsx` read from it. The share image, `app/opengraph-image.png`, has the name, services and town drawn into it, so replace it if those change.
+- **Logo:** `public/brand/monte-kov.webp` on the page; `app/icon.png` and `app/apple-icon.png` for browser and phone icons.
 - **Designs:** styles and finishes are in `lib/catalog.ts`; the shared gate geometry is in `lib/showroom/forge.ts`. Studio dimensions are for concept visualization.
 - **Page title and description:** `app/layout.tsx`.
 
@@ -48,11 +50,11 @@ Visitors who prefer reduced motion get a still entrance, a three-card collection
 
 ## Property visualization
 
-The Studio accepts JPG, PNG and WebP files up to 15 MB, or the built-in villa photograph. Position, scale and tilt the concept on the photo. The file is decoded in the browser and stays in memory. **Pripremite upit za ovaj dizajn** carries the settings and an optional PNG export into the inquiry, which copies text for manual sending. There is no backend and nothing is stored.
+The Studio accepts JPG, PNG and WebP files up to 15 MB, or the built-in villa photograph. Position, scale and tilt the concept on the photo. The file is decoded in the browser and stays in memory. **Pripremite upit za ovaj dizajn** carries the settings and an optional PNG export into the inquiry. The inquiry opens the visitor's own e-mail app with the message filled in, or copies the text; a PNG has to be attached by hand. There is no backend and nothing is stored.
 
 ## Assets
 
-The gate geometry was authored for this project. The limestone texture and the Adriatic architectural and workshop photographs are AI-generated concept imagery. Three.js is MIT licensed; GSAP and Lenis are used under their own licences. Replace concepts with client-approved material before presenting anything as actual work.
+The logo was supplied by the firm. The gate geometry and the service drawings were authored for this project. The limestone texture and the Adriatic architectural and workshop photographs are AI-generated concept imagery. Three.js is MIT licensed; GSAP and Lenis are used under their own licences. Replace concepts with client-approved material before presenting anything as actual work.
 
 | File in `public/showroom` | Used for |
 | --- | --- |

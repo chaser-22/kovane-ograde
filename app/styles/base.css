@@ -5,6 +5,8 @@
   --bronze: #b9a17d;
   --bronze-light: #efd9b0;
   --ink-bronze: #725534;
+  /* The welding spark from the logo. Accent lines only, never body text. */
+  --ember: #f06a1d;
   --limestone: #ded5c5;
   --ivory: #f5f2eb;
   --muted: #5a554b;
@@ -111,8 +113,8 @@ img {
 .eyebrow::before {
   content: "";
   width: 34px;
-  height: 1px;
-  background: currentColor;
+  height: 2px;
+  background: var(--ember);
   flex: none;
 }
 

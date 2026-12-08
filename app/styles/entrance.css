@@ -60,8 +60,8 @@
 .entrance-title .eyebrow::after {
   content: "";
   width: 34px;
-  height: 1px;
-  background: currentColor;
+  height: 2px;
+  background: var(--ember);
 }
 .entrance h1 {
   font-size: clamp(3rem, min(8.4vw, 13.4svh), 10rem);

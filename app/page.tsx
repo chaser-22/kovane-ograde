@@ -8,6 +8,7 @@ import { Header } from "../components/Header";
 import { StudioAndInquiry } from "../components/Inquiry";
 import { Manifest } from "../components/Manifest";
 import { Motion } from "../components/Motion";
+import { Services } from "../components/Services";
 
 export default function Home() {
   return (
@@ -19,6 +20,7 @@ export default function Home() {
       <main id="sadrzaj" tabIndex={-1}>
         <Entrance />
         <Manifest />
+        <Services />
         <Collection />
         <Craft />
         <Beyond />

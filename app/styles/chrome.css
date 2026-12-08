@@ -46,14 +46,23 @@
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.85rem;
+  gap: 0.8rem;
   width: fit-content;
 }
-.brand svg {
+.brand .logo {
   flex: none;
+  width: 64px;
+  height: 64px;
+  transition:
+    width 0.5s var(--ease),
+    height 0.5s var(--ease);
+}
+.header[data-scrolled="true"] .brand .logo {
+  width: 50px;
+  height: 50px;
 }
 .brand > span {
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   font-weight: 800;
   line-height: 1.5;
   letter-spacing: 0.2em;
@@ -94,8 +103,34 @@
   scale: 1 1;
   transform-origin: left;
 }
-.header-cta {
+.header-actions {
   justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: clamp(0.4rem, 1.4vw, 1.4rem);
+}
+.header-phone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+.header-phone svg {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.header-cta {
   display: inline-flex;
   align-items: center;
   gap: 0.9rem;
@@ -110,7 +145,6 @@
 }
 .menu-button {
   display: none;
-  justify-self: end;
   align-items: center;
   gap: 0.7rem;
   min-height: 44px;
@@ -180,6 +214,7 @@
 .menu nav {
   display: grid;
   align-content: center;
+  padding-block: 1.5rem;
 }
 .menu nav a {
   display: flex;
@@ -188,7 +223,7 @@
   padding: 0.5rem 0;
   border-bottom: 1px solid rgb(245 242 235 / 0.14);
   font-family: var(--serif);
-  font-size: clamp(2.8rem, 12vw, 4.6rem);
+  font-size: clamp(2.2rem, min(11vw, 6.2svh), 4.6rem);
   line-height: 1.1;
   animation: rise 0.8s var(--ease) both;
   animation-delay: calc(0.18s + var(--i) * 0.07s);
@@ -234,6 +269,36 @@
   scale: 1;
 }
 
+/* Phone, e-mail, address and Instagram, always on a dark ground. */
+.contacts {
+  display: grid;
+  gap: 0.9rem;
+  font-size: 0.92rem;
+  font-style: normal;
+  line-height: 1.5;
+}
+.contacts a {
+  display: grid;
+  width: fit-content;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.contacts a:hover {
+  color: var(--bronze-light);
+}
+.contacts small {
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--bronze);
+}
+.menu .contacts {
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 0.6rem 1.5rem;
+  font-size: 0.86rem;
+}
+
 .footer {
   overflow: hidden;
   padding-top: 4.5rem;
@@ -241,23 +306,36 @@
   color: var(--ivory);
 }
 .footer-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.6fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 2.5rem;
+}
+.footer-brand {
+  display: grid;
+  justify-items: start;
+  gap: 1.4rem;
+}
+.footer-brand .logo {
+  width: clamp(170px, 18vw, 240px);
+  height: auto;
+}
+.footer-brand p {
+  max-width: 34ch;
+  font-size: 0.86rem;
+  color: #c7c1b6;
 }
 .footer nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2.2rem;
-  font-size: 0.78rem;
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  font-size: 0.86rem;
 }
 .footer-word {
   margin-top: 4rem;
   padding-bottom: 0.1em;
   font-family: var(--serif);
-  font-size: 15.4vw;
+  font-size: 21vw;
   font-style: italic;
   line-height: 0.9;
   letter-spacing: -0.045em;
@@ -276,10 +354,15 @@
   color: #c7c1b6;
 }
 
+@media (max-width: 1240px) {
+  .header-phone span {
+    display: none;
+  }
+}
 @media (max-width: 900px) {
   .header {
     grid-template-columns: 1fr auto;
-    padding-block: 14px;
+    padding-block: 10px;
   }
   .header-nav,
   .header-cta {
@@ -287,6 +370,22 @@
   }
   .menu-button {
     display: inline-flex;
+  }
+  .brand .logo,
+  .header[data-scrolled="true"] .brand .logo {
+    width: 50px;
+    height: 50px;
+  }
+  .footer-top {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .footer-brand {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 520px) {
+  .footer-top {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (pointer: coarse) {

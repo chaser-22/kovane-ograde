@@ -8,18 +8,47 @@ import "./styles/entrance.css";
 import "./styles/story.css";
 import "./styles/studio.css";
 import "./styles/inquiry.css";
+import { company } from "../lib/company";
+
+const title = `${company.name} | Ograde, kapije i kovani namještaj`;
+const description = `${company.name}, ${company.town}: ograde, kapije i kovani namještaj, izrada po mjeri i stručan dizajn. Oblikujte svoju kapiju u studiju i zatražite ponudu.`;
 
 export const metadata: Metadata = {
-  title: "Kovane Ograde MNE | Više od ograde",
-  description: "Istražite koncepte arhitektonskih kapija i oblikujte svoj ulaz u interaktivnom Studiju kapija.",
+  title,
+  description,
+  openGraph: { type: "website", locale: "sr_ME", siteName: company.name, title, description },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = { themeColor: "#171916" };
 
+// Structured data for search engines, limited to what the firm has supplied.
+const business = {
+  "@context": "https://schema.org",
+  "@type": "LocalBusiness",
+  name: company.name,
+  description,
+  telephone: company.phone,
+  email: company.email,
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: company.street,
+    addressLocality: company.town,
+    addressCountry: "ME",
+  },
+  sameAs: [company.instagram],
+};
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="sr-Latn-ME">
-      <body>{children}</body>
+      <body>
+        {children}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(business).replace(/</g, "\\u003c") }}
+        />
+      </body>
     </html>
   );
 }

@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { company, tel } from "../lib/company";
 import { getLenis } from "../lib/motion";
-import { Arrow, Brand, instagram, sections } from "./Brand";
+import { Arrow, Brand, ContactList, sections } from "./Brand";
 
 export function Header() {
   const header = useRef<HTMLElement>(null);
@@ -55,12 +56,20 @@ export function Header() {
             </a>
           ))}
         </nav>
-        <a className="header-cta" href="#kontakt" data-magnetic>
-          Zatražite ponudu <Arrow />
-        </a>
-        <button type="button" className="menu-button" aria-haspopup="dialog" aria-expanded={open} onClick={show}>
-          Meni <i aria-hidden="true" />
-        </button>
+        <div className="header-actions">
+          <a className="header-phone" href={tel} aria-label={`Pozovite ${company.phoneLabel}`}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5.5 3.5h3.6l1.7 4.4-2.2 1.5a11.5 11.5 0 0 0 6 6l1.5-2.2 4.4 1.7v3.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 3.5 5.7a2 2 0 0 1 2-2.2Z" />
+            </svg>
+            <span>{company.phoneLabel}</span>
+          </a>
+          <a className="header-cta" href="#kontakt" data-magnetic>
+            Zatražite ponudu <Arrow />
+          </a>
+          <button type="button" className="menu-button" aria-haspopup="dialog" aria-expanded={open} onClick={show}>
+            Meni <i aria-hidden="true" />
+          </button>
+        </div>
       </header>
       <dialog
         className="menu"
@@ -73,7 +82,7 @@ export function Header() {
       >
         <div className="menu-body">
           <div className="menu-top">
-            <span>Kovane Ograde</span>
+            <span>{company.name}</span>
             <button type="button" onClick={close}>
               Zatvori
             </button>
@@ -86,9 +95,7 @@ export function Header() {
               </a>
             ))}
           </nav>
-          <a className="text-link" href={instagram}>
-            Instagram <Arrow />
-          </a>
+          <ContactList />
         </div>
       </dialog>
     </>

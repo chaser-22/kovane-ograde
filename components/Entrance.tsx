@@ -42,7 +42,7 @@ export function Entrance() {
           aria-label="Konceptualni prikaz: kovana kapija ispred kamene vile na jadranskoj obali"
         />
         <div className="entrance-title">
-          <p className="eyebrow">Arhitektonski metal · Crna Gora</p>
+          <p className="eyebrow">Ograde · Kapije · Kovani namještaj</p>
           <h1 id="hero-title">
             <span className="line">
               <span>Prvi utisak</span>
@@ -56,7 +56,7 @@ export function Entrance() {
           Iza kapije <em>počinje dom.</em>
         </p>
         <div className="entrance-foot">
-          <p>Oblikujte svoj ulaz, od prve linije do posljednjeg detalja.</p>
+          <p>Izrada po mjeri i stručan dizajn, od prve linije do posljednjeg detalja.</p>
           <div className="entrance-actions">
             <a className="button button-light" href="#studio" data-magnetic>
               Dizajnirajte svoju kapiju <Arrow />

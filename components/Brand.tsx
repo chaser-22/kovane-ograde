@@ -1,28 +1,56 @@
-export const instagram = "https://www.instagram.com/kovaneogrademne/";
+import Image from "next/image";
+import { address, company, mailto, mapUrl, tel } from "../lib/company";
 
 export const sections = [
+  ["usluge", "Usluge"],
   ["radovi", "Radovi"],
   ["izrada", "Izrada"],
   ["studio", "Studio"],
   ["kontakt", "Kontakt"],
 ] as const;
 
-export function Mark({ size = 38 }: { size?: number }) {
+/** The firm's badge. Decorative: its name is always written next to it. */
+export function Logo({ size, eager }: { size: number; eager?: boolean }) {
   return (
-    <svg viewBox="0 0 42 39" width={size} height={size * 0.93} aria-hidden="true" fill="none" stroke="currentColor">
-      <path d="M2 36V14L21 3l19 11v22H2Zm19 0V3M8 36V19l7-4v21m19 0V19l-7-4v21" />
-    </svg>
+    <Image
+      className="logo"
+      src="/brand/monte-kov.webp"
+      alt=""
+      width={size}
+      height={size}
+      loading={eager ? "eager" : "lazy"}
+    />
   );
 }
 
 export function Brand() {
   return (
     <a className="brand" href="#vrh">
-      <Mark />
+      <Logo size={64} eager />
       <span>
-        Kovane Ograde<small>Crna Gora</small>
+        {company.name}
+        <small>{company.town}</small>
       </span>
     </a>
+  );
+}
+
+export function ContactList() {
+  return (
+    <address className="contacts">
+      <a href={tel}>
+        <small>Telefon</small> {company.phoneLabel}
+      </a>
+      <a href={mailto}>
+        <small>E-mail za ponude</small> {company.email}
+      </a>
+      <a href={mapUrl} target="_blank" rel="noreferrer">
+        <small>Adresa</small> {address}
+      </a>
+      <a href={company.instagram} target="_blank" rel="noreferrer">
+        <small>Instagram</small> {company.instagramHandle}
+      </a>
+    </address>
   );
 }
 

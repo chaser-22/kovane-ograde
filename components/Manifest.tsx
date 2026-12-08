@@ -1,16 +1,6 @@
-// A draughtsman's elevation of one scroll ornament, computed from the same
-// spiral the 3D kit forges.
-function spiral(cx: number, cy: number, size: number, mirror: number, flip: number) {
-  return Array.from({ length: 49 }, (_, i) => {
-    const t = i / 48,
-      angle = t * Math.PI * 2.35,
-      radius = size * (1 - 0.89 * t);
-    const x = cx + mirror * (size - radius * Math.cos(angle)),
-      y = cy - flip * radius * Math.sin(angle);
-    return `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
-  }).join("");
-}
+import { spiral } from "../lib/spiral";
 
+// A draughtsman's elevation of one scroll ornament.
 function Drafting() {
   const bars = [60, 150, 240, 330, 420, 510, 600];
   return (
@@ -51,7 +41,16 @@ function Drafting() {
   );
 }
 
-const band = ["Kapije", "Ograde", "Skica", "Čelik", "Završnica", "Crna", "Antracit", "Bronza", "Slonovača"];
+const band = [
+  "Ograde",
+  "Kapije",
+  "Kovani namještaj",
+  "Izrada po mjeri",
+  "Stručan dizajn",
+  "Skica",
+  "Čelik",
+  "Završnica",
+];
 
 export function Manifest() {
   return (
