@@ -68,12 +68,14 @@ export function Motion() {
           scrollTrigger: { trigger: element, start: "top 92%", once: true },
         }),
       );
-      all("[data-draw]").forEach((element) =>
+      // Drawn in its own time once seen, so it is never left half finished.
+      ahead("[data-draw]").forEach((element) =>
         gsap.from(element.querySelectorAll("[data-stroke]"), {
           drawSVG: 0,
-          ease: "none",
+          duration: 1.1,
+          ease: "power1.inOut",
           stagger: 0.035,
-          scrollTrigger: { trigger: element, start: "top 85%", end: "center 45%", scrub: true },
+          scrollTrigger: { trigger: element, start: "top 85%", once: true },
         }),
       );
       void document.fonts.ready.then(() => ScrollTrigger.refresh());

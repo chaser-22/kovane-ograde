@@ -333,9 +333,15 @@ export class Showroom {
       }, -half);
     const total = `${Math.round(gate.width * 100)} cm`;
     rule(screen(-half, roomy ? -0.48 : -0.16), screen(half, roomy ? -0.48 : -0.16), total);
-    // Height from the ground, so a wall is included as the visitor chose it.
-    const tall = sections[0].height + sections[0].lift;
-    rule(screen(-half - 0.2, 0), screen(-half - 0.2, tall / 100), `${tall} cm`);
+    // Height from the ground. A fence on a wall is measured in two parts, so that
+    // the ironwork reads the same as the height the visitor chose. A set keeps
+    // one line: its chosen height already includes the wall.
+    const [first] = sections;
+    const lift = sections.every((section) => section.kind === "fence") ? first.lift : 0;
+    const upright = (from: number, to: number) =>
+      rule(screen(-half - 0.2, from / 100), screen(-half - 0.2, to / 100), `${to - from} cm`);
+    if (lift) upright(0, lift);
+    upright(lift, first.height + first.lift);
     context.restore();
   }
 

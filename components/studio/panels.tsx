@@ -43,6 +43,7 @@ const options = <T extends string>(record: Record<T, string>, art: Record<T, Dra
 const art = {
   openings: { swing: "swing", slide: "slide" },
   sides: { left: "left", right: "right" },
+  slideTo: { left: "slideLeft", right: "slide" },
   mounts: { ground: "ground", wall: "wall" },
   tops: { arch: "arch", flat: "flat", dip: "dip" },
   tips: { spear: "spear", ball: "ball", none: "plain" },
@@ -95,6 +96,14 @@ export function Basics({ design, edit, onSizing }: { design: Design; edit: Edit;
           value={design.opening}
           onChange={(opening) => edit({ opening })}
           options={options(openings, art.openings)}
+        />
+      )}
+      {allowed.slide && (
+        <Choice
+          legend="Klizi na stranu"
+          value={design.slideTo}
+          onChange={(slideTo) => edit({ slideTo })}
+          options={options(sides, art.slideTo)}
         />
       )}
       {allowed.hinge && (

@@ -727,6 +727,15 @@ function leaf(f: Fabrication, build: GateBuild, spec: Leaf, selected?: string) {
       f.pin(x, y + 0.025, 0.035, 0.062, 0.015, m.bronze);
       f.bar(x + inward * 0.049, y + 0.025, 0.068, 0.122, 0.022, 0.018, m.bronze);
     }
+    // The same from the yard, so that the gate can be opened from inside.
+    if (spec.pull) {
+      // Nearly flush: the guide post stands close behind a sliding leaf.
+      f.bar(x - inward * 0.008, y, -0.0305, 0.016, 0.132, 0.003, m.bronze);
+    } else {
+      f.bar(x, y, -0.032, 0.06, 0.17, 0.006);
+      f.pin(x, y + 0.025, -0.062, -0.035, 0.015, m.bronze);
+      f.bar(x + inward * 0.049, y + 0.025, -0.068, 0.122, 0.022, 0.018, m.bronze);
+    }
   }
   return bars;
 }
@@ -914,20 +923,30 @@ export function buildIron(build: GateBuild, options: { stone?: T.Texture; forge?
       group.position.set(middle, 0, behind);
       root.add(group);
       record(found, middle, 0, behind);
-      const travel = direction * w * 0.98;
+      // Far enough for the closing edge to clear the passage.
+      const travel = direction * (w + 0.04);
       movers.push((value) => (group.position.x = middle + travel * value));
       slides.push({ from: left, to: right, travel });
       fixed.part = "track";
       fixed.bar(middle + (direction * w) / 2, 0.008, behind, w * 2, 0.016, 0.035, m.inset);
-      // A guide post stands behind the leaf and steadies it with a roller, set
-      // at the height of the top rail so that it passes above the bronze rings.
-      const gx = middle + direction * (first / 2 - 0.025),
+      // A guide post stands behind the post the leaf slides past and steadies it
+      // with a roller, at the height of the top rail so it passes above the rings.
+      const gx = middle + direction * (w / 2 + 0.047),
         gy = levels(build, h).lowest + 0.012,
-        gz = behind - 0.054;
+        gz = behind - 0.06;
       fixed.part = "guide";
       fixed.bar(gx, (gy - 0.035) / 2, gz, 0.05, gy - 0.035, 0.05, m.inset);
       fixed.bar(gx, 0.008, gz, 0.1, 0.016, 0.07, m.inset);
-      fixed.place("guide", () => new T.CylinderGeometry(0.028, 0.028, 0.07, 18), m.bronze, gx, gy, gz);
+      fixed.place("guide", () => new T.CylinderGeometry(0.034, 0.034, 0.07, 18), m.bronze, gx, gy, gz);
+      // The closing edge runs into two forks carried by the other post.
+      const closing = direction > 0 ? starts[index] : starts[index] + span;
+      const reach = -0.0435 - (behind - 0.034);
+      fixed.part = "catch";
+      for (const y of [0.16, Math.min(h * 0.66, levels(build, h).lowest - 0.09)]) {
+        fixed.bar(closing + direction * 0.043, y, -0.0435 - reach / 2, 0.014, 0.05, reach, m.inset);
+        for (const z of [behind + 0.029, behind - 0.031])
+          fixed.bar(closing + direction * 0.062, y, z, 0.03, 0.05, 0.006, m.inset);
+      }
       return;
     }
 
@@ -958,6 +977,13 @@ export function buildIron(build: GateBuild, options: { stone?: T.Texture; forge?
       );
       numbered += found.length;
       const offset = (-side * first) / 2;
+      // The leaf without the lock is held by a drop bolt on its yard face.
+      const bolted = !single && !second;
+      const boltAt = first / 2 - stileWidth / 2;
+      if (bolted) {
+        f.part = "dropbolt";
+        for (const y of [0.15, 0.34]) f.bar(boltAt, y, -0.035, 0.03, 0.022, 0.02, m.inset);
+      }
       const mesh = f.finish();
       mesh.position.x = offset;
       pivot.add(mesh);
@@ -967,6 +993,19 @@ export function buildIron(build: GateBuild, options: { stone?: T.Texture; forge?
       root.add(pivot);
       record(found, pivot.position.x + offset);
       movers.push((value) => (pivot.rotation.y = -side * value * Math.PI * 0.49));
+      if (bolted) {
+        const rod = new Fabrication(m);
+        rod.part = "dropbolt";
+        rod.bar(boltAt, 0.215, -0.036, 0.015, 0.41, 0.015, m.bronze);
+        rod.bar(boltAt, 0.41, -0.052, 0.022, 0.022, 0.024, m.bronze);
+        const bolt = rod.finish();
+        bolt.position.x = offset;
+        pivot.add(bolt);
+        // Lifted out of its socket before the leaf has moved far.
+        movers.push((value) => (bolt.position.y = 0.05 * Math.min(1, value * 10)));
+        fixed.part = "socket";
+        fixed.bar(pivot.position.x + offset + boltAt, 0.005, -0.036, 0.04, 0.01, 0.04, m.inset);
+      }
     }
     if (single) {
       // The keeper on the post that the latch closes into.

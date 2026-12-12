@@ -79,6 +79,8 @@ export type Design = {
   /** Each product keeps its own measurements. For a fence, width is one field. */
   size: Record<Product, Size>;
   opening: keyof typeof openings;
+  /** Side a single sliding car gate travels to; in a set it leaves the walk gate. */
+  slideTo: keyof typeof sides;
   /** Hinge side of the pedestrian gate. */
   hinge: keyof typeof sides;
   /** Where the pedestrian gate stands in a set. */
@@ -146,6 +148,7 @@ export const defaultDesign: Design = {
     set: { width: 360, height: 170 },
   },
   opening: "swing",
+  slideTo: "right",
   hinge: "left",
   walkSide: "left",
   bays: 3,
@@ -317,6 +320,7 @@ export function rules(design: Design) {
     /** Leaves that open, with hinges or a track and a handle. */
     gate,
     opening: design.product === "drive" || design.product === "set",
+    slide: design.product === "drive" && design.opening === "slide",
     hinge: design.product === "walk",
     mount: design.product === "fence" || (design.product === "set" && design.wings > 0),
     /** Upright bars: they take a profile and can be changed one at a time. */
@@ -358,7 +362,7 @@ export function resolve(design: Design): GateBuild {
       side: design.walkSide === "left" ? "right" : "left",
     };
     sections = [...wing, ...(design.walkSide === "left" ? [walk, drive] : [drive, walk]), ...wing];
-  } else sections = [{ kind: design.opening, width, height, lift: 0, side: "right" }];
+  } else sections = [{ kind: design.opening, width, height, lift: 0, side: design.slideTo }];
 
   const ornament = allowed.ornaments.includes(design.ornament) ? design.ornament : "none";
   // Only changes to bars that exist at these measurements survive.
@@ -409,10 +413,14 @@ const lower = (text: string) => text.toLocaleLowerCase("sr-Latn");
 const nameOf = <T extends { id: string; name: string }>(list: readonly T[], id: string) =>
   list.find((item) => item.id === id)!.name;
 
+/** The whole run by its height: every field of a fence, every part of a set. */
 function measurements(design: Design) {
   const { width, height } = sizeOf(design);
-  if (design.product === "fence") return `${clamp(design.bays, counts.bays) * width} × ${height} cm`;
-  return `${width} × ${height} cm`;
+  let total = width;
+  if (design.product === "fence") total = clamp(design.bays, counts.bays) * width;
+  else if (design.product === "set")
+    total += setWalkWidth + 2 * clamp(design.wings, counts.wings) * setBayWidth;
+  return `${total} × ${height} cm`;
 }
 
 /** One line for the stage and the action bar. */
@@ -444,6 +452,8 @@ export function describe(design: Design) {
       design.wings ? `ograda sa svake strane: ${design.wings} × ${setBayWidth} cm` : "bez ograde",
       `visina ${height} cm`,
     );
+  const sliding = build.sections.find((section) => section.kind === "slide");
+  if (sliding) parts.push(`klizi ${sliding.side === "left" ? "ulijevo" : "udesno"}, gledano sa ulice`);
   if (allowed.mount && design.mount === "wall") parts.push(`na zidiću ${wallHeight} cm`);
   parts.push(`stil: ${lower(nameOf(styles, design.style))}`, `boja: ${lower(nameOf(finishes, design.finish))}`);
   parts.push(`vrh: ${lower(tops[build.top])}`);
@@ -456,7 +466,8 @@ export function describe(design: Design) {
     parts.push(
       `šipke: ${lower(profiles[build.profile])}, ${lower(weights[build.weight])}, razmak: ${lower(densities[build.density])}`,
     );
-  if (build.horizontal) parts.push(`vodoravne šipke: ${lower(weights[build.weight])}`);
+  if (build.horizontal)
+    parts.push(`vodoravne šipke: ${lower(weights[build.weight])}, razmak: ${lower(densities[build.density])}`);
   if (allowed.gap) parts.push(`razmak lamela: ${lower(gaps[build.gap])}`);
   if (build.base) parts.push("pun donji dio");
   parts.push(`kape stubova: ${lower(postCaps[build.cap])}`);
@@ -527,6 +538,7 @@ export function decodeDesign(code: string): Design | null {
           height: number(data.size?.height, allowed.height, base.size[product].height),
         },
       },
+      slideTo: one(data.slideTo, sides, base.slideTo),
       hinge: one(data.hinge, sides, base.hinge),
       walkSide: one(data.walkSide, sides, base.walkSide),
       bays: number(data.bays, counts.bays, base.bays),

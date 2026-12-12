@@ -44,7 +44,7 @@ A visitor picks one of four products and only sees the choices that belong to it
 
 | Product | Its own choices |
 | --- | --- |
-| Kolska kapija (driveway gate) | Swing or sliding; size |
+| Kolska kapija (driveway gate) | Swing or sliding, and the side it slides to; size |
 | Pješačka kapija (pedestrian gate) | Hinge side; size |
 | Ograda (fence) | 1–6 fields, on the ground or on a low wall; no handle, hinges, opening or top crest |
 | Komplet ulaz (complete entrance) | Both gates in one line with 0–2 fence fields each side, optionally on a wall |
