@@ -1,12 +1,14 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
+import { useRef, useState, type FormEvent, type RefObject } from "react";
 import { company } from "../lib/company";
 import { scrollToSection } from "../lib/motion";
-import { workSrc, type Work } from "../lib/works";
+import { workSrc, type Category, type Work } from "../lib/works";
 import { Arrow, ContactList } from "./Brand";
-import { Gallery } from "./Gallery";
+import { Gallery, type Filter } from "./Gallery";
+import { Ring } from "./Ring";
+import { Services } from "./Services";
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
 
@@ -146,20 +148,31 @@ function Inquiry({
   );
 }
 
-/** The gallery and the inquiry, joined so that a chosen photograph travels with the message. */
-export function WorkAndInquiry({ children }: { children: ReactNode }) {
+/** Everything that shows the work, joined so that a chosen photograph travels with the message. */
+export function WorkAndInquiry() {
   const heading = useRef<HTMLHeadingElement>(null);
   const [selection, setSelection] = useState<Work | null>(null);
+  const [filter, setFilter] = useState<Filter>("sve");
+
+  function quote(work: Work) {
+    setSelection(work);
+    // The viewer has just closed: scroll once the page can move again.
+    requestAnimationFrame(() => scrollToSection("kontakt", heading.current));
+  }
+  function pick(category: Category) {
+    setFilter(category);
+    scrollToSection("radovi");
+  }
+
   return (
     <>
-      <Gallery
-        onQuote={(work) => {
-          setSelection(work);
-          // The viewer has just closed: scroll once the page can move again.
-          requestAnimationFrame(() => scrollToSection("kontakt", heading.current));
-        }}
-      />
-      {children}
+      <Ring onQuote={quote} />
+      <div className="band" aria-hidden="true">
+        <p>Kapije · Ograde · Stepeništa · Namještaj · Kapije · Ograde</p>
+        <p>Izrada po mjeri · Stručan dizajn · Danilovgrad · Izrada po mjeri</p>
+      </div>
+      <Gallery filter={filter} onFilter={setFilter} onQuote={quote} />
+      <Services onPick={pick} />
       <Inquiry selection={selection} heading={heading} />
     </>
   );

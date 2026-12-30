@@ -1,12 +1,13 @@
 # Monte Kov — agent instructions
 
-Website of Monte Kov, Danilovgrad (fences, gates, wrought-iron furniture): a portfolio of the firm's real work. Copy is Montenegrin Latin with correct č ć š ž đ. Next.js App Router, TypeScript, plain CSS, GSAP, Lenis. No backend.
-Page: hero photographs → gallery → services → inquiry. The 3D Gate Studio lives in its own repository, `monte-kov-studio`; don't bring it back here.
+Website of Monte Kov, Danilovgrad (fences, gates, wrought-iron furniture): a portfolio of the firm's real work. Copy is Montenegrin Latin with correct č ć š ž đ. Next.js App Router, TypeScript, plain CSS, GSAP, Lenis, Three.js. No backend.
+Page: 3D forged gate → 3D photo ring → gallery → services → inquiry. The 3D Gate Studio lives in its own repository, `monte-kov-studio`; don't bring it back here.
 
 ## Design
-- Editorial, generous space, quiet motion; the photographs carry the page. No template look, rounded-card piles, neon or gratuitous gradients.
+- Dark forge: near-black, ember orange and bronze. Immersive and interactive, 3D where it serves the work; the firm's photographs stay the proof.
 - Colour and type tokens are in `app/styles/base.css`. Cormorant Garamond headlines, Manrope body, self-hosted.
 - Must hold at 390, 768 and 1440 px without sideways scroll, by keyboard and with reduced motion. Content never depends on animation.
+- The 3D gate is an illustration, labelled as such; never present it as the firm's work.
 
 ## No invented facts
 - Never invent projects, locations, prices, testimonials, years of experience, certifications, contacts or capabilities.
@@ -16,8 +17,9 @@ Page: hero photographs → gallery → services → inquiry. The 3D Gate Studio 
 
 ## Where things live
 - `app/page.tsx` section order · `app/layout.tsx` title and search data · `app/styles/` one file per area
-- `components/`: `Header`, `Hero`, `Gallery`, `Services`, `Inquiry` (also joins it to Gallery), `Footer`, `Brand`, `Cursor`, `Motion`
-- `lib/works.ts` gallery list · `lib/company.ts` contacts · `public/work/` gallery images · `public/hero/` large hero images
+- `components/`: `Header`, `Forge` (3D opening), `Ring`, `Gallery`, `Viewer`, `Services`, `Inquiry` (also joins it to Gallery), `Footer`, `Brand`, `Cursor`, `Motion`
+- `lib/forge/` 3D opening: `gate` geometry, `scene` renderer · `lib/use-scene.ts` scene loop
+- `lib/works.ts` gallery list · `lib/company.ts` contacts · `public/work/` gallery images · `public/hero/` large images (the first is behind the 3D gate)
 
 ## Working rules
 - After code changes: `npm run typecheck` and `npm run lint`. Before a commit: `npm run build`.

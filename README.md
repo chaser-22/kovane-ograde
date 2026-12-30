@@ -1,6 +1,6 @@
 # Monte Kov
 
-The website of Monte Kov, Danilovgrad (fences, gates and wrought-iron furniture), in Montenegrin: a portfolio of the firm's work with a gallery, services and an inquiry the visitor sends by e-mail or copies. The 3D Gate Studio is a separate project, `monte-kov-studio`.
+The website of Monte Kov, Danilovgrad (fences, gates and wrought-iron furniture), in Montenegrin: a portfolio of the firm's work with an interactive 3D opening, a gallery, services and an inquiry the visitor sends by e-mail or copies. The 3D Gate Studio is a separate project, `monte-kov-studio`.
 
 ## Develop locally
 
@@ -18,7 +18,11 @@ Open http://localhost:3000. Checks: `npm run typecheck`, `npm run lint`, `npm ru
 1. Save the picture as WebP in `public/work/<id>.webp`, long side about 1600 px, with its metadata removed.
 2. Add a line to `lib/works.ts`: id, category (`kapije`, `ograde`, `stepenista`, `namjestaj`), pixel width and height, and a short description of what is visible.
 
-The list's order is the gallery's order; the first 12 show before "Prikažite još". Category cover photos are set in the same file. The three hero photographs are in `public/hero/` and listed in `components/Hero.tsx`.
+The list's order is the gallery's order; the first 12 show before "Prikažite još". Category cover photos are set in the same file. The photographs chosen for the turning ring are listed in `components/Ring.tsx`.
+
+## The 3D opening
+
+Scrolling forges, cools and opens a gate drawn in `lib/forge/gate.ts`, then passes into `public/hero/01.webp`. Timing, camera, sparks and lighting are in `lib/forge/scene.ts`; captions in `components/Forge.tsx`. Visitors who prefer reduced motion, or without WebGL, get that photograph and the headline instead.
 
 ## Other edits
 
@@ -27,4 +31,4 @@ The list's order is the gallery's order; the first 12 show before "Prikažite jo
 
 ## Assets
 
-Photographs and logo are the firm's, taken from its Instagram page with permission; replace them with original files when available, as those on Instagram are compressed. GSAP and Lenis are used under their own licences.
+Photographs and logo are the firm's, taken from its Instagram page with permission; replace them with original files when available, as those on Instagram are compressed. Three.js is MIT licensed; GSAP and Lenis are used under their own licences.

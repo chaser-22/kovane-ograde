@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import "./styles/base.css";
 import "./styles/chrome.css";
-import "./styles/hero.css";
+import "./styles/forge.css";
 import "./styles/gallery.css";
+import "./styles/ring.css";
 import "./styles/story.css";
 import "./styles/inquiry.css";
 import { cormorant, cormorantExt, manrope, manropeExt } from "./fonts";

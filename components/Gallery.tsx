@@ -1,81 +1,61 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useState, type PointerEvent } from "react";
 import { company } from "../lib/company";
-import { getLenis } from "../lib/motion";
 import { categories, works, workSrc, type Category, type Work } from "../lib/works";
 import { Arrow } from "./Brand";
+import { Viewer } from "./Viewer";
 
 const firstShown = 12;
-type Filter = Category | "sve";
+export type Filter = Category | "sve";
 
-export function Gallery({ onQuote }: { onQuote: (work: Work) => void }) {
-  const [filter, setFilter] = useState<Filter>("sve");
-  const [all, setAll] = useState(false);
+/** Each photograph leans towards the mouse, with a glint where it rests. */
+function lean(event: PointerEvent<HTMLButtonElement>) {
+  if (event.pointerType !== "mouse" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const node = event.currentTarget,
+    box = node.getBoundingClientRect(),
+    x = (event.clientX - box.left) / box.width,
+    y = (event.clientY - box.top) / box.height;
+  node.style.setProperty("--rx", `${(0.5 - y) * 9}deg`);
+  node.style.setProperty("--ry", `${(x - 0.5) * 11}deg`);
+  node.style.setProperty("--x", `${x * 100}%`);
+  node.style.setProperty("--y", `${y * 100}%`);
+}
+function settle(event: PointerEvent<HTMLButtonElement>) {
+  for (const name of ["--rx", "--ry"]) event.currentTarget.style.removeProperty(name);
+}
+
+export function Gallery({
+  filter,
+  onFilter,
+  onQuote,
+}: {
+  filter: Filter;
+  onFilter: (filter: Filter) => void;
+  onQuote: (work: Work) => void;
+}) {
+  // Which filter has been unfolded; choosing another folds the wall again.
+  const [unfolded, setUnfolded] = useState<Filter | null>(null);
   const [open, setOpen] = useState<number | null>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const swipe = useRef<number | null>(null);
-
   const matching = filter === "sve" ? works : works.filter((work) => work.category === filter);
-  const shown = all ? matching : matching.slice(0, firstShown);
-  const current = open === null ? null : matching[open];
-
-  useEffect(() => {
-    const node = dialog.current;
-    if (!node) return;
-    if (open !== null && !node.open) {
-      node.showModal();
-      getLenis()?.stop();
-    }
-  }, [open]);
-
-  function choose(next: Filter) {
-    setFilter(next);
-    setAll(false);
-  }
-  function close() {
-    dialog.current?.close();
-    getLenis()?.start();
-    setOpen(null);
-  }
-  const step = (by: number) => setOpen((at) => (at === null ? at : (at + by + matching.length) % matching.length));
-
-  function release(event: PointerEvent) {
-    const from = swipe.current;
-    swipe.current = null;
-    if (from !== null && Math.abs(event.clientX - from) > 50) step(event.clientX < from ? 1 : -1);
-  }
+  const shown = unfolded === filter ? matching : matching.slice(0, firstShown);
 
   return (
-    <section id="radovi" className="gallery" data-theme="light" aria-labelledby="gallery-title">
+    <section id="radovi" className="gallery" data-theme="dark" aria-labelledby="gallery-title">
       <div className="shell">
         <div className="gallery-head">
-          <p className="eyebrow">Naši radovi</p>
+          <p className="eyebrow">Svi radovi</p>
           <h2 id="gallery-title" data-split>
             Izrađeno <em>i postavljeno.</em>
           </h2>
-          <p data-rise>Fotografije naših radova. Izaberite vrstu ili otvorite sliku za veći prikaz.</p>
         </div>
-
-        <ul className="covers">
-          {categories.map((category) => (
-            <li key={category.id} data-rise>
-              <button type="button" aria-pressed={filter === category.id} onClick={() => choose(category.id)}>
-                <Image src={workSrc(category.cover)} alt="" fill sizes="(max-width: 760px) 50vw, 25vw" />
-                <span>
-                  {category.name}
-                  <small>{works.filter((work) => work.category === category.id).length} fotografija</small>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
 
         <div className="filters" role="group" aria-label="Vrsta radova">
           {[{ id: "sve" as const, name: "Sve" }, ...categories].map((item) => (
-            <button key={item.id} type="button" aria-pressed={filter === item.id} onClick={() => choose(item.id)}>
+            <button key={item.id} type="button" aria-pressed={filter === item.id} onClick={() => onFilter(item.id)}>
               {item.name}
+              <small>{item.id === "sve" ? works.length : works.filter((work) => work.category === item.id).length}</small>
             </button>
           ))}
         </div>
@@ -83,7 +63,13 @@ export function Gallery({ onQuote }: { onQuote: (work: Work) => void }) {
         <ul className="wall">
           {shown.map((work, i) => (
             <li key={work.id}>
-              <button type="button" onClick={() => setOpen(i)} data-cursor="Otvori">
+              <button
+                type="button"
+                onClick={() => setOpen(i)}
+                onPointerMove={lean}
+                onPointerLeave={settle}
+                data-cursor="Otvori"
+              >
                 <Image
                   src={workSrc(work.id)}
                   alt={work.alt}
@@ -97,8 +83,8 @@ export function Gallery({ onQuote }: { onQuote: (work: Work) => void }) {
         </ul>
 
         <div className="gallery-more">
-          {!all && matching.length > firstShown && (
-            <button type="button" className="button button-iron" onClick={() => setAll(true)}>
+          {unfolded !== filter && matching.length > firstShown && (
+            <button type="button" className="button button-bronze" onClick={() => setUnfolded(filter)}>
               Prikažite još ({matching.length - firstShown})
             </button>
           )}
@@ -108,62 +94,7 @@ export function Gallery({ onQuote }: { onQuote: (work: Work) => void }) {
         </div>
       </div>
 
-      <dialog
-        ref={dialog}
-        className="viewer"
-        aria-label="Prikaz fotografije"
-        onClose={() => {
-          getLenis()?.start();
-          setOpen(null);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "ArrowRight") step(1);
-          if (event.key === "ArrowLeft") step(-1);
-        }}
-        data-lenis-prevent
-      >
-        {current && (
-          <>
-            <div className="viewer-top">
-              <span aria-live="polite">
-                {open! + 1} / {matching.length}
-              </span>
-              <button type="button" onClick={close} autoFocus>
-                Zatvori
-              </button>
-            </div>
-            <div
-              className="viewer-photo"
-              onPointerDown={(event) => (swipe.current = event.clientX)}
-              onPointerUp={release}
-              onPointerCancel={() => (swipe.current = null)}
-            >
-              <Image key={current.id} src={workSrc(current.id)} alt={current.alt} fill sizes="100vw" draggable={false} />
-            </div>
-            <div className="viewer-bottom">
-              <button type="button" className="viewer-step" aria-label="Prethodna fotografija" onClick={() => step(-1)}>
-                ←
-              </button>
-              <div>
-                <p>{current.alt}</p>
-                <button
-                  type="button"
-                  className="button button-bronze"
-                  onClick={() => {
-                    close();
-                    onQuote(current);
-                  }}
-                >
-                  Želim nešto ovakvo <Arrow />
-                </button>
-              </div>
-              <button type="button" className="viewer-step" aria-label="Sljedeća fotografija" onClick={() => step(1)}>
-                →
-              </button>
-            </div>
-          </>
-        )}
-      </dialog>
+      <Viewer list={matching} at={open} onStep={setOpen} onClose={() => setOpen(null)} onQuote={onQuote} />
     </section>
   );
 }
