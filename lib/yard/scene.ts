@@ -2,8 +2,8 @@
 // camera moves to the chosen kind, which takes on the ember colour, and the
 // visitor can turn the model.
 import * as T from "three";
-import { createRenderer, daylight, disposeMeshes, releaseRenderer, studioEnvironment } from "../forge/kit";
-import type { LiveScene, SceneFrame } from "../use-scene";
+import { createRenderer, daylight, disposeMeshes, releaseRenderer, studioEnvironment } from "./kit";
+import type { LiveScene } from "../use-scene";
 import type { Category } from "../works";
 import { block, createMaterials, cypress, house, houseSize, lantern, pot, tree } from "./house";
 import { benchFrame, bracket, fence, gateLeaf, lampPost, stairRail, terraceSet, wineRack } from "./ironwork";
@@ -30,7 +30,6 @@ const stair = { run: 0.2, rise: 0.15, count: 11 };
 export class YardScene implements LiveScene {
   private renderer = createRenderer();
   readonly canvas = this.renderer.domElement;
-  readonly ready = Promise.resolve();
   private scene = new T.Scene();
   private camera = new T.PerspectiveCamera(30, 1, 0.5, 90);
   private environment = studioEnvironment(this.renderer);
@@ -205,7 +204,7 @@ export class YardScene implements LiveScene {
     this.resize(width, height);
     // Draw it once unseen: shaders, shapes and the shadow are then all on the card.
     await this.renderer.compileAsync(this.scene, this.camera);
-    this.render({ progress: 0, time: 0, dt: 0, x: 0, y: 0 });
+    this.render(0);
     this.state = "";
   }
 
@@ -216,7 +215,7 @@ export class YardScene implements LiveScene {
     this.state = "";
   }
 
-  render({ dt }: SceneFrame) {
+  render(dt: number) {
     const pose = poses[this.view];
     const ease = (rate: number) => (this.still ? 1 : 1 - Math.exp(-dt * rate));
 

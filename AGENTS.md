@@ -1,14 +1,14 @@
 # Monte Kov — agent instructions
 
 Website of Monte Kov, Danilovgrad (fences, gates, wrought-iron furniture): a portfolio of the firm's real work. Copy is Montenegrin Latin with correct č ć š ž đ. Next.js App Router, TypeScript, plain CSS, GSAP, Lenis, Three.js. No backend.
-Page: gate drawing that turns to iron → white house model (services) → photograph wall → inquiry. The 3D Gate Studio lives in its own repository, `monte-kov-studio`; don't bring it back here.
+Page: one large photograph → four kinds of work → photograph wall → white house model (the only 3D) → how to order → inquiry. The 3D Gate Studio lives in its own repository, `monte-kov-studio`; don't bring it back here.
 
 ## Design
 - A light, clean gallery for black iron: warm paper, ink and one ember accent. Professional and calm; the firm's photographs stay the proof.
-- Nothing in a 3D scene is pressed or clicked (the owner asked for this). Scrolling drives the gate; the model can only be turned.
+- Photographs lead. 3D stays a small part, lower down, and nothing in it is pressed or clicked (the owner asked for this): the model can only be turned.
 - Colour and type tokens are in `app/styles/base.css`. Cormorant Garamond headlines, Manrope body, self-hosted.
 - Must hold at 390, 768 and 1440 px without sideways scroll, by keyboard and with reduced motion. Content never depends on animation.
-- The 3D gate and house are illustrations, labelled as such; never present them as the firm's work.
+- The 3D house is an illustration, labelled as such; never present it as the firm's work.
 - Keep it smooth: animate `transform` and `opacity` only, avoid animated filters and backdrop blur, and build GPU resources (`prepare`) before a scene is first shown.
 
 ## No invented facts
@@ -19,10 +19,9 @@ Page: gate drawing that turns to iron → white house model (services) → photo
 
 ## Where things live
 - `app/page.tsx` section order · `app/layout.tsx` title and search data · `app/styles/` one file per area
-- `components/`: `Header`, `Hero` (opening), `Yard` (house model), `Gallery`, `Viewer`, `Inquiry` (also joins the sections), `Footer`, `Brand`, `Motion`
-- `lib/forge/` opening: `gate`, `scene`; shared `iron` shapes and render `kit`
-- `lib/yard/` house model: `house`, `ironwork`, `scene` · `lib/use-scene.ts` scene loop · `lib/motion.ts` scrolling and view-transition morphs
-- `lib/works.ts` gallery list · `lib/company.ts` contacts · `public/work/` gallery images · `public/hero/` large images (the first is revealed through the gate)
+- `components/`: `Header`, `Hero`, `Services` (four kinds of work), `Gallery`, `Yard` (house model), `Order`, `Viewer`, `Inquiry` (also joins the sections), `Footer`, `Brand`, `Motion`
+- `lib/yard/` house model: `house`, `ironwork`, `iron` shapes, render `kit`, `scene` · `lib/use-scene.ts` scene loop · `lib/motion.ts` scrolling and view-transition morphs
+- `lib/works.ts` gallery list · `lib/company.ts` contacts · `public/work/` gallery images · `public/hero/` large images (the first opens the page)
 
 ## Working rules
 - After code changes: `npm run typecheck` and `npm run lint`. Before a commit: `npm run build`.

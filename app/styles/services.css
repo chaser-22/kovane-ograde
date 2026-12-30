@@ -1,0 +1,109 @@
+/* Four large rows, photograph and words changing sides as the page goes down. */
+.services {
+  padding-block: clamp(5rem, 9vw, 9rem);
+}
+.services-head {
+  margin-bottom: clamp(3rem, 6vw, 5.5rem);
+}
+.services h2 em {
+  color: var(--ember);
+}
+.service {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: center;
+  column-gap: clamp(1rem, 2.4vw, 2.5rem);
+}
+.service + .service {
+  margin-top: clamp(4rem, 9vw, 8rem);
+}
+.service-cover {
+  grid-column: 1 / span 8;
+  grid-row: 1;
+}
+.service-words {
+  grid-column: 9 / -1;
+  grid-row: 1;
+}
+/* An upright photograph takes less of the width, so it is never taller than the screen. */
+.service[data-tall] .service-cover {
+  grid-column: 1 / span 6;
+}
+.service[data-tall] .service-words {
+  grid-column: 8 / -1;
+}
+.service:nth-of-type(even) .service-cover {
+  grid-column: 5 / -1;
+}
+.service:nth-of-type(even) .service-words {
+  grid-column: 1 / span 4;
+}
+.service[data-tall]:nth-of-type(even) .service-cover {
+  grid-column: 7 / -1;
+}
+.service[data-tall]:nth-of-type(even) .service-words {
+  grid-column: 1 / span 5;
+}
+.service button:has(img) {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: var(--stone);
+}
+.service[data-tall] .service-cover button {
+  aspect-ratio: 4 / 5;
+}
+.service img {
+  object-fit: cover;
+  transition: scale 1.2s var(--ease);
+}
+.service button:has(img):is(:hover, :focus-visible) img {
+  scale: 1.045;
+}
+.service-words {
+  display: grid;
+  justify-items: start;
+  gap: 1.1rem;
+}
+.service-words small {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  color: var(--ember);
+}
+.service-words h3 {
+  font-size: clamp(2.2rem, 3.6vw, 3.6rem);
+}
+.service-words p {
+  max-width: 34ch;
+  color: var(--ink-soft);
+}
+.service-words ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  justify-self: stretch;
+  gap: 10px;
+  max-width: 420px;
+  margin: 0.4rem 0;
+  padding: 0;
+  list-style: none;
+}
+.service-words li button {
+  aspect-ratio: 1;
+}
+
+@media (max-width: 900px) {
+  .service {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1.6rem;
+  }
+  .service .service-cover.service-cover,
+  .service .service-words.service-words {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}

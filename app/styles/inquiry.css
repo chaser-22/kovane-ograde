@@ -2,6 +2,7 @@
 .inquiry {
   padding-block: clamp(5rem, 9vw, 9rem);
   background: var(--stone);
+  border-top: 1px solid var(--line);
 }
 .inquiry-grid {
   display: grid;

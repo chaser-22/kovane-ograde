@@ -1,6 +1,7 @@
-/* Šta radimo: the list of work beside a model that shows where each kind belongs. */
+/* The one piece of 3D: a model that shows where each kind of work belongs. */
 .yard {
-  padding-block: clamp(4.5rem, 6vw, 6.5rem);
+  padding-block: clamp(6.5rem, 7vw, 7.5rem) clamp(4.5rem, 6vw, 6.5rem);
+  background: var(--stone);
 }
 .yard-grid {
   display: grid;
@@ -36,7 +37,7 @@
   cursor: grab;
   touch-action: pan-y;
   border-radius: 4px;
-  background: radial-gradient(closest-side, var(--white), var(--paper));
+  background: radial-gradient(closest-side, var(--white), var(--stone));
 }
 /* The model fades out at the edges of its frame instead of being cut off. */
 .yard-canvas {
@@ -125,7 +126,7 @@
   display: grid;
   align-content: start;
   gap: 0.9rem;
-  min-height: 240px;
+  min-height: 150px;
   padding-top: 1.2rem;
 }
 .yard-card > * {
@@ -134,40 +135,10 @@
 .yard-card > :nth-child(2) {
   animation-delay: 0.08s;
 }
-.yard-card > :nth-child(3) {
-  animation-delay: 0.16s;
-}
 .yard-card p {
   max-width: 40ch;
   color: var(--ink-soft);
 }
-.yard-card ul {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  max-width: 360px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.yard-card li button {
-  position: relative;
-  display: block;
-  width: 100%;
-  aspect-ratio: 1;
-  overflow: hidden;
-  padding: 0;
-  border: 0;
-  background: var(--stone);
-}
-.yard-card li img {
-  object-fit: cover;
-  transition: scale 0.8s var(--ease);
-}
-.yard-card li button:hover img {
-  scale: 1.07;
-}
-
 /* Without WebGL there is no model to show. */
 .yard[data-static] .yard-model {
   display: none;

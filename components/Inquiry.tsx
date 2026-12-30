@@ -7,6 +7,8 @@ import { scrollToSection } from "../lib/motion";
 import { workSrc, type Category, type Work } from "../lib/works";
 import { Arrow, ContactList } from "./Brand";
 import { Gallery, type Filter } from "./Gallery";
+import { Order } from "./Order";
+import { Services } from "./Services";
 import { Yard } from "./Yard";
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
@@ -164,8 +166,10 @@ export function WorkAndInquiry() {
 
   return (
     <>
-      <Yard onPick={pick} onQuote={quote} />
+      <Services onPick={pick} onQuote={quote} />
       <Gallery filter={filter} onFilter={setFilter} onQuote={quote} />
+      <Yard onPick={pick} />
+      <Order />
       <Inquiry selection={selection} heading={heading} />
     </>
   );

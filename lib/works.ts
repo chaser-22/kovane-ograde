@@ -2,10 +2,25 @@
 // The order here is the order in the gallery. Images are in public/work/<id>.webp.
 
 export const categories = [
-  { id: "kapije", name: "Kapije", cover: "22" },
-  { id: "ograde", name: "Ograde", cover: "18" },
-  { id: "stepenista", name: "Stepeništa", cover: "11" },
-  { id: "namjestaj", name: "Namještaj i detalji", cover: "83" },
+  {
+    id: "kapije",
+    name: "Kapije",
+    cover: "22",
+    text: "Ulaz koji se prvi vidi: krilne, klizne i pješačke, izrađene po mjeri.",
+  },
+  { id: "ograde", name: "Ograde", cover: "18", text: "Ritam profila koji uokviruje dvorište, terasu i balkon." },
+  {
+    id: "stepenista",
+    name: "Stepeništa",
+    cover: "45",
+    text: "Gelenderi i stepeništa koja se vide iz svakog ugla kuće.",
+  },
+  {
+    id: "namjestaj",
+    name: "Namještaj i detalji",
+    cover: "78",
+    text: "Kovane linije i izvan ulaza: namještaj i detalji prema vašoj zamisli.",
+  },
 ] as const;
 
 export type Category = (typeof categories)[number]["id"];

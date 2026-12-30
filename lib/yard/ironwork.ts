@@ -2,7 +2,7 @@
 // the pieces on the terrace.
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { barAlong, curveThrough, flat, leaf, spearPoint, spiral, twistedBar, type XY } from "../forge/iron";
+import { barAlong, curveThrough, flat, leaf, spearPoint, spiral, twistedBar, type XY } from "./iron";
 
 type Spot = [number, number, number];
 

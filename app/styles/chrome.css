@@ -9,7 +9,9 @@
   gap: 1rem;
   height: var(--head);
   padding: 0 var(--gutter);
-  transition: translate 0.55s var(--ease);
+  transition:
+    translate 0.55s var(--ease),
+    color 0.35s;
 }
 /* A paper bar fades in once the page has moved. */
 .header::before {
@@ -27,6 +29,24 @@
 }
 .header[data-hidden="true"]:not(:focus-within) {
   translate: 0 -101%;
+}
+/* Over the opening photograph, before the paper bar arrives, everything is white. */
+.header:not([data-scrolled="true"]) {
+  color: #fff;
+}
+.header:not([data-scrolled="true"]) .brand small {
+  color: inherit;
+}
+.header:not([data-scrolled="true"]) .header-cta {
+  --sweep: #fff;
+  border-color: rgb(255 255 255 / 0.65);
+  background: transparent;
+}
+.header:not([data-scrolled="true"]) .header-cta:is(:hover, :focus-visible) {
+  color: var(--ink);
+}
+.header:not([data-scrolled="true"]) :focus-visible {
+  outline-color: #fff;
 }
 .brand {
   display: inline-flex;
