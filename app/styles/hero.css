@@ -42,14 +42,35 @@
 .hero-copy > * {
   animation: rise 1s var(--ease) both;
 }
-.hero-copy > :nth-child(2) {
-  animation-delay: 0.1s;
-}
 .hero-copy > :nth-child(3) {
-  animation-delay: 0.2s;
+  animation-delay: 0.5s;
 }
 .hero-copy > :nth-child(4) {
-  animation-delay: 0.3s;
+  animation-delay: 0.62s;
+}
+/* The headline rises into view one line at a time. */
+.hero-copy > h1 {
+  animation: none;
+}
+.hero h1 .line {
+  display: block;
+  overflow: hidden;
+  margin-bottom: -0.14em;
+  padding-bottom: 0.14em;
+}
+.hero h1 .line > * {
+  display: inline-block;
+  padding-right: 0.08em;
+  animation: line-up 1.5s var(--ease) 0.15s both;
+}
+.hero h1 .line + .line > * {
+  color: #ead3a8;
+  animation-delay: 0.29s;
+}
+@keyframes line-up {
+  from {
+    translate: 0 112%;
+  }
 }
 .hero .eyebrow {
   margin: 0;
@@ -61,9 +82,6 @@
 .hero h1 {
   font-size: clamp(3.6rem, 9vw, 9rem);
   line-height: 0.92;
-}
-.hero h1 em {
-  display: block;
 }
 .hero-copy > p:not(.eyebrow) {
   max-width: 42ch;

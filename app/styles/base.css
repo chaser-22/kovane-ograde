@@ -250,3 +250,10 @@ button:hover > .arrow {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* A plain fade in, for the 3D model and the photo viewer. */
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

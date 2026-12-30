@@ -16,7 +16,12 @@ export function Hero() {
       <div className="shell hero-copy">
         <p className="eyebrow">Monte Kov · Danilovgrad</p>
         <h1 id="hero-title">
-          Kovano <em>po mjeri.</em>
+          <span className="line">
+            <span>Kovano</span>
+          </span>{" "}
+          <span className="line">
+            <em>po mjeri.</em>
+          </span>
         </h1>
         <p>Kapije, ograde, stepeništa i kovani namještaj. Izrada po mjeri i stručan dizajn.</p>
         <a className="button button-paper" href="#kontakt">

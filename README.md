@@ -22,6 +22,8 @@ The list's order is the gallery's order; the first 12 show before "Prikažite jo
 
 ## The opening and the four kinds of work
 
+A loading screen with the badge (`components/Loader.tsx`) stays until the opening photograph and fonts are in (about a second, four at most), then the headline rises line by line. It is skipped for reduced motion and without JavaScript.
+
 The first screen is `public/hero/terasa.webp` with the headline (`components/Hero.tsx`). Below it, `components/Services.tsx` shows each kind of work large; the pictures and words come from `categories` in `lib/works.ts`.
 
 ## The house model

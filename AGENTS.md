@@ -19,7 +19,7 @@ Page: one large photograph → four kinds of work → photograph wall → white 
 
 ## Where things live
 - `app/page.tsx` section order · `app/layout.tsx` title and search data · `app/styles/` one file per area
-- `components/`: `Header`, `Hero`, `Services` (four kinds of work), `Gallery`, `Yard` (house model), `Order`, `Viewer`, `Inquiry` (also joins the sections), `Footer`, `Brand`, `Motion`
+- `components/`: `Loader` (loading screen), `Header`, `Hero`, `Services` (four kinds of work), `Gallery`, `Yard` (house model), `Order`, `Viewer`, `Inquiry` (also joins the sections), `Footer`, `Brand`, `Motion`
 - `lib/yard/` house model: `house`, `ironwork`, `iron` shapes, render `kit`, `scene` · `lib/use-scene.ts` scene loop · `lib/motion.ts` scrolling and view-transition morphs
 - `lib/works.ts` gallery list · `lib/company.ts` contacts · `public/work/` gallery images · `public/hero/` large images (the first opens the page)
 

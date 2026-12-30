@@ -29,7 +29,7 @@ export function Yard({ onPick }: { onPick: (category: Category) => void }) {
   }, [reduced]);
 
   // Built once the page has settled, long before anyone reaches it.
-  useScene({ section, host, create, ahead: 2500 });
+  useScene({ section, host, create, ahead: 4500 });
 
   function show(next: View) {
     chosen.current = next;
