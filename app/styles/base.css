@@ -1,20 +1,17 @@
+/* A light gallery for black iron: warm paper, ink, and one ember accent. */
 :root {
-  --iron: #171916;
-  --iron-deep: #101210;
-  --charcoal: #343831;
-  --bronze: #b9a17d;
-  --bronze-light: #efd9b0;
-  --ink-bronze: #725534;
-  /* The welding spark from the logo. Accent lines only, never body text. */
-  --ember: #f06a1d;
-  --limestone: #ded5c5;
-  --ivory: #f5f2eb;
-  --muted: #5a554b;
-  --line: rgb(23 25 22 / 0.17);
+  --paper: #f3f1ec;
+  --stone: #e8e4db;
+  --white: #fbfaf7;
+  --ink: #141512;
+  --ink-soft: #595a53;
+  --line: rgb(20 21 18 / 0.13);
+  --ember: #b4481a;
   --serif: var(--font-cormorant), var(--font-cormorant-ext), Georgia, serif;
   --sans: var(--font-manrope), var(--font-manrope-ext), Arial, sans-serif;
-  --gutter: clamp(20px, 4.4vw, 72px);
-  --ease: cubic-bezier(0.19, 0.9, 0.2, 1);
+  --gutter: clamp(20px, 5vw, 80px);
+  --ease: cubic-bezier(0.22, 0.75, 0.15, 1);
+  --head: 84px;
   color-scheme: light;
 }
 
@@ -26,14 +23,14 @@
 body {
   margin: 0;
   overflow-x: clip;
-  background: var(--ivory);
-  color: var(--iron);
-  font: 500 1rem/1.65 var(--sans);
+  background: var(--paper);
+  color: var(--ink);
+  font: 500 1rem/1.7 var(--sans);
   -webkit-font-smoothing: antialiased;
 }
 ::selection {
-  background: var(--bronze);
-  color: var(--iron);
+  background: var(--ink);
+  color: var(--paper);
 }
 a {
   color: inherit;
@@ -41,18 +38,15 @@ a {
 }
 button,
 input,
-textarea,
-select {
+textarea {
   font: inherit;
   color: inherit;
 }
-button,
-summary,
-select {
+button {
   cursor: pointer;
 }
 :focus-visible {
-  outline: 2px solid #a4774d;
+  outline: 2px solid var(--ember);
   outline-offset: 4px;
 }
 main:focus,
@@ -64,7 +58,8 @@ h1,
 h2,
 h3,
 p,
-figure {
+figure,
+figcaption {
   margin: 0;
 }
 h1,
@@ -72,9 +67,12 @@ h2,
 h3 {
   font-family: var(--serif);
   font-weight: 500;
-  line-height: 0.95;
-  letter-spacing: -0.035em;
+  line-height: 1;
+  letter-spacing: -0.02em;
   text-wrap: balance;
+}
+h2 {
+  font-size: clamp(2.6rem, 4.6vw, 4.8rem);
 }
 em {
   font-style: italic;
@@ -85,7 +83,7 @@ img {
 }
 
 .shell {
-  width: min(100% - 2 * var(--gutter), 1440px);
+  width: min(100% - 2 * var(--gutter), 1360px);
   margin-inline: auto;
 }
 
@@ -93,17 +91,17 @@ img {
   display: flex;
   align-items: center;
   gap: 0.9rem;
-  margin-bottom: 1.4rem;
-  font-size: 0.66rem;
+  margin-bottom: 1.3rem;
+  font-size: 0.68rem;
   font-weight: 800;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--ink-bronze);
+  color: var(--ink-soft);
 }
 .eyebrow::before {
   content: "";
-  width: 34px;
-  height: 2px;
+  width: 28px;
+  height: 1px;
   background: var(--ember);
   flex: none;
 }
@@ -115,93 +113,86 @@ img {
 }
 
 .button {
-  --sweep: rgb(185 161 125 / 0.25);
   position: relative;
   isolation: isolate;
   overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1.6rem;
-  min-height: 54px;
-  padding: 0.7rem 1.35rem;
-  border: 1px solid transparent;
+  gap: 2rem;
+  min-height: 52px;
+  padding: 0.7rem 1.4rem;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
   background: transparent;
-  font-size: 0.77rem;
+  font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.02em;
+  transition:
+    color 0.45s var(--ease),
+    border-color 0.45s;
 }
 .button::before {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: -1px;
   z-index: -1;
-  background: var(--sweep);
-  scale: 1 0;
-  transform-origin: bottom;
-  transition: scale 0.55s var(--ease);
+  background: var(--sweep, var(--ink));
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.55s var(--ease);
 }
 .button:hover::before,
 .button:focus-visible::before {
-  scale: 1 1;
+  transform: scaleX(1);
+  transform-origin: left;
 }
-.button-light {
-  --sweep: var(--bronze-light);
-  background: var(--ivory);
-  color: var(--iron);
+.button-solid {
+  --sweep: var(--ember);
+  background: var(--ink);
+  color: var(--paper);
 }
-.button-ghost {
-  --sweep: rgb(245 242 235 / 0.16);
-  border-color: rgb(245 242 235 / 0.5);
-  background: rgb(14 16 12 / 0.3);
-  color: var(--ivory);
+.button-solid:hover,
+.button-solid:focus-visible {
+  border-color: var(--ember);
+  color: #fff;
 }
-.button-bronze {
-  --sweep: var(--bronze-light);
-  background: var(--bronze);
-  color: var(--iron);
-}
-.button-iron {
-  --sweep: #454b3f;
-  background: var(--iron);
-  color: var(--ivory);
-}
-.button-outline {
-  --sweep: var(--limestone);
-  border-color: var(--iron);
+.button-line:hover,
+.button-line:focus-visible {
+  color: var(--paper);
 }
 
 .arrow {
   position: relative;
   display: inline-block;
   flex: none;
-  width: 0.7rem;
-  height: 0.7rem;
-  transition: translate 0.4s var(--ease);
+  width: 14px;
+  height: 9px;
+  transition: translate 0.45s var(--ease);
 }
 .arrow::before {
   content: "";
   position: absolute;
-  top: 0;
-  right: 0;
-  width: 0.48rem;
-  height: 0.48rem;
-  border-top: 1px solid;
-  border-right: 1px solid;
+  top: 4px;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background: currentColor;
 }
 .arrow::after {
   content: "";
   position: absolute;
-  top: 0;
+  top: 1px;
   right: 0;
-  width: 0.9rem;
+  width: 6px;
+  height: 6px;
   border-top: 1px solid;
-  rotate: -45deg;
-  transform-origin: right top;
+  border-right: 1px solid;
+  rotate: 45deg;
 }
 a:hover > .arrow,
 button:hover > .arrow {
-  translate: 3px -3px;
+  translate: 5px 0;
 }
 
 .text-link {
@@ -209,14 +200,16 @@ button:hover > .arrow {
   align-items: center;
   gap: 0.9rem;
   width: fit-content;
-  min-height: 32px;
-  padding: 0.35rem 0;
+  min-height: 36px;
+  padding: 0.3rem 0;
   border: 0;
-  border-bottom: 1px solid currentColor;
-  background: transparent;
-  font-size: 0.74rem;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat transparent;
+  font-size: 0.76rem;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  transition: color 0.3s;
+}
+.text-link:hover {
+  color: var(--ember);
 }
 
 .skip-link {
@@ -225,9 +218,35 @@ button:hover > .arrow {
   left: 0.6rem;
   z-index: 100;
   padding: 0.6rem 1rem;
-  background: var(--ivory);
-  color: var(--iron);
+  background: var(--ink);
+  color: var(--paper);
 }
 .skip-link:not(:focus) {
   clip-path: inset(50%);
+}
+
+/* Morphing between gallery states (the filters and the full view). */
+::view-transition-group(*) {
+  animation-duration: 0.6s;
+  animation-timing-function: var(--ease);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.35s;
+}
+::view-transition-old(photo),
+::view-transition-new(photo) {
+  height: 100%;
+  overflow: clip;
+  object-fit: cover;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
 }

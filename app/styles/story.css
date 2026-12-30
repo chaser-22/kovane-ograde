@@ -1,12 +1,12 @@
-/* What the firm promises, and the running band of lettering. */
+/* What the firm promises. */
 .services-promises {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 1.2rem 2.5rem;
-  margin: clamp(3.5rem, 6vw, 5.5rem) 0 0;
-  padding: 2rem 0 0;
-  border-top: 1px solid rgb(185 161 125 / 0.28);
+  gap: 1rem 2.5rem;
+  margin-block: clamp(3.5rem, 6vw, 5.5rem) 0;
+  padding: 1.8rem 0 0;
+  border-top: 1px solid var(--line);
   list-style: none;
 }
 .services-promises li {
@@ -14,71 +14,14 @@
   align-items: center;
   gap: 1rem;
   font-family: var(--serif);
-  font-size: clamp(1.7rem, 2.7vw, 2.9rem);
+  font-size: clamp(1.6rem, 2.4vw, 2.4rem);
   font-style: italic;
-  line-height: 1.15;
+  line-height: 1.2;
 }
 .services-promises li::before {
   content: "";
   flex: none;
-  width: 8px;
-  height: 8px;
+  width: 28px;
+  height: 1px;
   background: var(--ember);
-  rotate: 45deg;
-}
-
-
-/* Two lines of huge lettering that slide past each other as the page scrolls. */
-.band {
-  overflow: hidden;
-  padding-block: clamp(2rem, 4vw, 4rem);
-  border-block: 1px solid rgb(185 161 125 / 0.2);
-  background: #090a09;
-  font-family: var(--serif);
-  font-size: clamp(3.4rem, 9vw, 10rem);
-  font-style: italic;
-  line-height: 1.05;
-  white-space: nowrap;
-}
-.band p {
-  width: max-content;
-  translate: -8% 0;
-}
-.band p:first-child {
-  color: var(--bronze-light);
-}
-.band p:last-child {
-  color: transparent;
-  -webkit-text-stroke: 1px rgb(239 217 176 / 0.55);
-  translate: -32% 0;
-}
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .band {
-      view-timeline: --band;
-    }
-    .band p {
-      animation: slide-left linear both;
-      animation-timeline: --band;
-    }
-    .band p:last-child {
-      animation-name: slide-right;
-    }
-  }
-}
-@keyframes slide-left {
-  from {
-    translate: 4% 0;
-  }
-  to {
-    translate: -34% 0;
-  }
-}
-@keyframes slide-right {
-  from {
-    translate: -44% 0;
-  }
-  to {
-    translate: -4% 0;
-  }
 }

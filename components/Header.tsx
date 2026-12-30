@@ -16,12 +16,7 @@ export function Header() {
     let last = window.scrollY;
     function update() {
       const y = window.scrollY;
-      const under = [...document.querySelectorAll<HTMLElement>("[data-theme]")].find((section) => {
-        const box = section.getBoundingClientRect();
-        return box.top <= 36 && box.bottom > 36;
-      });
-      node!.dataset.on = under?.dataset.theme ?? "dark";
-      node!.dataset.scrolled = String(y > 40);
+      node!.dataset.scrolled = String(y > 24);
       // Hide while reading downwards, return on the way back up.
       if (Math.abs(y - last) > 8) {
         node!.dataset.hidden = String(y > last && y > window.innerHeight * 0.8);
@@ -47,7 +42,7 @@ export function Header() {
 
   return (
     <>
-      <header className="header" ref={header} data-on="dark">
+      <header className="header" ref={header}>
         <Brand />
         <nav className="header-nav" aria-label="Glavna navigacija">
           {sections.map(([id, name]) => (
@@ -63,7 +58,7 @@ export function Header() {
             </svg>
             <span>{company.phoneLabel}</span>
           </a>
-          <a className="header-cta" href="#kontakt" data-magnetic>
+          <a className="button button-solid header-cta" href="#kontakt">
             Zatražite ponudu <Arrow />
           </a>
           <button type="button" className="menu-button" aria-haspopup="dialog" aria-expanded={open} onClick={show}>

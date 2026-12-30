@@ -1,7 +1,6 @@
-import { Cursor } from "../components/Cursor";
 import { Footer } from "../components/Footer";
-import { Forge } from "../components/Forge";
 import { Header } from "../components/Header";
+import { Hero } from "../components/Hero";
 import { WorkAndInquiry } from "../components/Inquiry";
 import { Motion } from "../components/Motion";
 
@@ -13,11 +12,10 @@ export default function Home() {
       </a>
       <Header />
       <main id="sadrzaj" tabIndex={-1}>
-        <Forge />
+        <Hero />
         <WorkAndInquiry />
       </main>
       <Footer />
-      <Cursor />
       <Motion />
     </div>
   );

@@ -1,0 +1,286 @@
+/* The opening: one screen held still while the drawing turns to iron and opens. */
+.hero {
+  position: relative;
+  height: 400svh;
+}
+.hero-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  min-height: 560px;
+  overflow: hidden;
+  isolation: isolate;
+  /* A studio sweep: a little brighter behind the gate. */
+  background: radial-gradient(90% 80% at 68% 38%, var(--white), var(--paper) 62%);
+}
+.hero-canvas,
+.hero-photo {
+  position: absolute;
+  inset: 0;
+}
+.hero-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: appear 0.6s ease both;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.hero-measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  opacity: 0;
+}
+.hero-measure em {
+  position: absolute;
+  bottom: 6px;
+  left: 0;
+  translate: -50% 0;
+  font: italic 500 1.05rem/1 var(--serif);
+  white-space: nowrap;
+  color: var(--ember);
+}
+.hero-measure-tall em {
+  bottom: auto;
+  left: -10px;
+  translate: -50% -50%;
+  rotate: -90deg;
+}
+
+/* Never quite invisible, so the photograph is painted before it is needed. */
+.hero-photo {
+  opacity: 0.001;
+  pointer-events: none;
+  clip-path: inset(30% 36%);
+}
+.hero-photo img {
+  object-fit: cover;
+  transform: scale(var(--zoom, 1));
+  will-change: transform;
+}
+.hero-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 40%, rgb(12 13 11 / 0.74));
+}
+
+.hero-chapter {
+  position: absolute;
+  display: grid;
+  gap: 1.4rem;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 28px;
+  transition:
+    opacity 0.6s var(--ease),
+    translate 0.8s var(--ease),
+    visibility 0.6s;
+}
+.hero-chapter a {
+  pointer-events: auto;
+}
+.hero[data-stage="0"] .hero-intro,
+.hero[data-stage="1"] .hero-iron,
+.hero[data-stage="2"] .hero-open,
+.hero[data-stage="3"] .hero-arrive {
+  opacity: 1;
+  visibility: visible;
+  translate: 0;
+}
+.hero-chapter p:not(.eyebrow) {
+  max-width: 40ch;
+  color: var(--ink-soft);
+}
+.hero-chapter .eyebrow {
+  margin: 0;
+}
+.hero-intro {
+  top: 0;
+  bottom: 0;
+  left: var(--gutter);
+  align-content: center;
+  justify-items: start;
+  max-width: min(34rem, 38vw);
+}
+.hero h1 {
+  font-size: clamp(3.4rem, 7vw, 7.6rem);
+  line-height: 0.94;
+}
+.hero h1 em,
+.hero h2 em {
+  display: block;
+  color: var(--ember);
+}
+/* The first words arrive one after another. */
+.hero-intro > * {
+  animation: rise 0.9s var(--ease) both;
+}
+.hero-intro > :nth-child(2) {
+  animation-delay: 0.1s;
+}
+.hero-intro > :nth-child(3) {
+  animation-delay: 0.2s;
+}
+.hero-intro > :nth-child(4) {
+  animation-delay: 0.3s;
+}
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+.hero-below,
+.hero-arrive {
+  inset: auto var(--gutter) clamp(6rem, 12vh, 8rem);
+  justify-items: center;
+  gap: 0.9rem;
+  text-align: center;
+}
+.hero-arrive h2 {
+  font-size: clamp(3.4rem, 7vw, 7.6rem);
+  color: #fff;
+}
+.hero-arrive h2 em {
+  color: var(--paper);
+}
+.hero-arrive p:not(.eyebrow) {
+  color: #ecebe6;
+}
+.button-paper {
+  --sweep: var(--ember);
+  border-color: var(--paper);
+  background: var(--paper);
+  color: var(--ink);
+}
+.button-paper:hover,
+.button-paper:focus-visible {
+  border-color: var(--ember);
+  color: #fff;
+}
+
+.hero-foot {
+  position: absolute;
+  inset: auto var(--gutter) 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  height: 64px;
+  border-top: 1px solid var(--line);
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  transition:
+    color 0.4s,
+    border-color 0.4s;
+}
+.hero-foot ol {
+  display: flex;
+  gap: clamp(1rem, 4vw, 3.5rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hero-foot li {
+  display: flex;
+  gap: 0.6rem;
+  opacity: 0.42;
+  white-space: nowrap;
+  transition: opacity 0.4s;
+}
+.hero-foot li small {
+  font-size: inherit;
+  color: var(--ember);
+}
+.hero[data-step="0"] li:nth-child(1),
+.hero[data-step="1"] li:nth-child(2),
+.hero[data-step="2"] li:nth-child(3) {
+  opacity: 1;
+}
+.hero-foot i {
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 2px;
+  background: var(--ember);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.hero[data-step="2"] .hero-foot {
+  border-color: rgb(255 255 255 / 0.3);
+  color: #fff;
+}
+
+@media (max-width: 1050px), (max-aspect-ratio: 21/20) {
+  .hero-intro {
+    top: auto;
+    bottom: 5.2rem;
+    right: var(--gutter);
+    max-width: 36rem;
+    gap: 1rem;
+  }
+  .hero h1 {
+    font-size: clamp(3.2rem, 13vw, 6rem);
+  }
+  .hero-measure em {
+    font-size: 0.85rem;
+  }
+}
+@media (max-width: 600px) {
+  .hero-intro .eyebrow,
+  .hero-foot > span,
+  .hero-measure-tall {
+    display: none;
+  }
+  .hero-actions {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+  .hero-actions .button {
+    flex: 1;
+    justify-content: center;
+    gap: 0.6rem;
+    padding-inline: 0.6rem;
+  }
+}
+
+/* Reduced motion, or no WebGL: the words beside a photograph of the work. */
+.hero[data-static] {
+  height: auto;
+}
+.hero[data-static] .hero-stage {
+  position: relative;
+}
+.hero[data-static] :is(.hero-canvas, .hero-measure, .hero-below, .hero-arrive, .hero-foot) {
+  display: none;
+}
+.hero[data-static] .hero-photo {
+  top: var(--head);
+  left: 45%;
+  opacity: 1;
+  clip-path: none;
+}
+.hero[data-static] .hero-photo::after {
+  display: none;
+}
+.hero[data-static] .hero-intro {
+  opacity: 1;
+  visibility: visible;
+  translate: 0;
+}
+@media (max-width: 1050px), (max-aspect-ratio: 21/20) {
+  .hero[data-static] .hero-photo {
+    left: 0;
+    bottom: 48%;
+  }
+}

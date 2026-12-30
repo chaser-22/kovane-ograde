@@ -37,6 +37,7 @@ export function useScene({
   create,
   onFrame,
   still = false,
+  ahead,
 }: {
   section: RefObject<HTMLElement | null>;
   host: RefObject<HTMLElement | null>;
@@ -44,6 +45,8 @@ export function useScene({
   onFrame?: (frame: SceneFrame) => void;
   /** The scene holds still for reduced motion by itself, so it may still be shown. */
   still?: boolean;
+  /** Build this long (ms) after mounting, at a quiet moment, not in the middle of a scroll. */
+  ahead?: number;
 }) {
   const reduced = useReducedMotion() && !still;
   const callback = useRef(onFrame);
@@ -121,6 +124,7 @@ export function useScene({
     }
 
     async function start() {
+      if (started) return;
       started = true;
       const next = await create();
       await next.ready;
@@ -134,9 +138,18 @@ export function useScene({
       scene = next;
     }
 
+    const begin = () => void start().catch(() => node.toggleAttribute("data-static", true));
+    let idle = 0;
+    const later =
+      ahead === undefined
+        ? 0
+        : window.setTimeout(() => {
+            if ("requestIdleCallback" in window) idle = requestIdleCallback(begin, { timeout: 2000 });
+            else begin();
+          }, ahead);
     const near = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting && !started) void start().catch(() => node.toggleAttribute("data-static", true));
+        if (entry.isIntersecting) begin();
       },
       { rootMargin: "120% 0px" },
     );
@@ -152,6 +165,8 @@ export function useScene({
 
     return () => {
       dead = true;
+      window.clearTimeout(later);
+      if (idle) cancelIdleCallback(idle);
       near.disconnect();
       visible.disconnect();
       run(false);
@@ -160,5 +175,5 @@ export function useScene({
       scene?.dispose();
       node.toggleAttribute("data-static", false);
     };
-  }, [section, host, create, reduced]);
+  }, [section, host, create, reduced, ahead]);
 }

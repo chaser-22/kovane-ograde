@@ -73,8 +73,7 @@ function Inquiry({
   }
 
   return (
-    <section id="kontakt" className="inquiry" data-theme="dark" aria-labelledby="inquiry-title">
-      <Image className="inquiry-backdrop" src="/hero/01.webp" alt="" fill sizes="100vw" />
+    <section id="kontakt" className="inquiry" aria-labelledby="inquiry-title">
       <div className="shell inquiry-grid">
         <div className="inquiry-intro">
           <p className="eyebrow">Kontakt</p>
@@ -125,10 +124,10 @@ function Inquiry({
             <textarea name="message" rows={4} maxLength={2000} data-lenis-prevent {...required} />
           </label>
           <div className="inquiry-actions">
-            <button className="button button-bronze" name="channel" value="email" data-magnetic>
+            <button className="button button-solid" name="channel" value="email">
               Pošaljite e-mailom <Arrow />
             </button>
-            <button className="button button-ghost" name="channel" value="copy">
+            <button className="button button-line" name="channel" value="copy">
               Kopirajte upit
             </button>
           </div>
@@ -166,10 +165,6 @@ export function WorkAndInquiry() {
   return (
     <>
       <Yard onPick={pick} onQuote={quote} />
-      <div className="band" aria-hidden="true">
-        <p>Kapije · Ograde · Stepeništa · Namještaj · Kapije · Ograde</p>
-        <p>Izrada po mjeri · Stručan dizajn · Danilovgrad · Izrada po mjeri</p>
-      </div>
       <Gallery filter={filter} onFilter={setFilter} onQuote={quote} />
       <Inquiry selection={selection} heading={heading} />
     </>

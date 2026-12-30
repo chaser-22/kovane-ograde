@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./styles/base.css";
 import "./styles/chrome.css";
-import "./styles/forge.css";
+import "./styles/hero.css";
 import "./styles/yard.css";
 import "./styles/gallery.css";
 import "./styles/story.css";
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-export const viewport: Viewport = { themeColor: "#171916" };
+export const viewport: Viewport = { themeColor: "#f3f1ec" };
 
 // Structured data for search engines, limited to what the firm has supplied.
 const business = {

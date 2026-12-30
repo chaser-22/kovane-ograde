@@ -1,10 +1,11 @@
 # Monte Kov — agent instructions
 
 Website of Monte Kov, Danilovgrad (fences, gates, wrought-iron furniture): a portfolio of the firm's real work. Copy is Montenegrin Latin with correct č ć š ž đ. Next.js App Router, TypeScript, plain CSS, GSAP, Lenis, Three.js. No backend.
-Page: 3D forged gate → 3D house tour (services) → photographs on a rail → inquiry. The 3D Gate Studio lives in its own repository, `monte-kov-studio`; don't bring it back here.
+Page: gate drawing that turns to iron → white house model (services) → photograph wall → inquiry. The 3D Gate Studio lives in its own repository, `monte-kov-studio`; don't bring it back here.
 
 ## Design
-- Dark forge: near-black, ember orange and bronze. Immersive and interactive, 3D where it serves the work; the firm's photographs stay the proof.
+- A light, clean gallery for black iron: warm paper, ink and one ember accent. Professional and calm; the firm's photographs stay the proof.
+- Nothing in a 3D scene is pressed or clicked (the owner asked for this). Scrolling drives the gate; the model can only be turned.
 - Colour and type tokens are in `app/styles/base.css`. Cormorant Garamond headlines, Manrope body, self-hosted.
 - Must hold at 390, 768 and 1440 px without sideways scroll, by keyboard and with reduced motion. Content never depends on animation.
 - The 3D gate and house are illustrations, labelled as such; never present them as the firm's work.
@@ -18,10 +19,10 @@ Page: 3D forged gate → 3D house tour (services) → photographs on a rail → 
 
 ## Where things live
 - `app/page.tsx` section order · `app/layout.tsx` title and search data · `app/styles/` one file per area
-- `components/`: `Header`, `Forge` (3D opening), `Yard` (3D house tour), `Gallery`, `Rail`, `Viewer`, `Inquiry` (also joins the sections), `Footer`, `Brand`, `Cursor`, `Motion`
-- `lib/forge/` 3D opening: `gate`, `scene`, `night` sky and reflections, `sparks`; shared `iron` shapes and drawn `textures`
-- `lib/yard/` house tour: `house`, `ironwork`, `scene` · `lib/use-scene.ts` scene loop · `lib/swing.ts` rail pendulums
-- `lib/works.ts` gallery list · `lib/company.ts` contacts · `public/work/` gallery images · `public/hero/` large images (the first is behind the 3D gate)
+- `components/`: `Header`, `Hero` (opening), `Yard` (house model), `Gallery`, `Viewer`, `Inquiry` (also joins the sections), `Footer`, `Brand`, `Motion`
+- `lib/forge/` opening: `gate`, `scene`; shared `iron` shapes and render `kit`
+- `lib/yard/` house model: `house`, `ironwork`, `scene` · `lib/use-scene.ts` scene loop · `lib/motion.ts` scrolling and view-transition morphs
+- `lib/works.ts` gallery list · `lib/company.ts` contacts · `public/work/` gallery images · `public/hero/` large images (the first is revealed through the gate)
 
 ## Working rules
 - After code changes: `npm run typecheck` and `npm run lint`. Before a commit: `npm run build`.

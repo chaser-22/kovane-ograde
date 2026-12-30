@@ -3,10 +3,10 @@ import { ContactList, Logo, sections } from "./Brand";
 
 export function Footer() {
   return (
-    <footer className="footer" data-theme="dark">
+    <footer className="footer">
       <div className="shell footer-top">
         <div className="footer-brand">
-          <Logo size={240} />
+          <Logo size={120} />
           <p>Ograde, kapije i kovani namještaj. Izrada po mjeri i stručan dizajn.</p>
         </div>
         <nav aria-label="Navigacija u podnožju">
@@ -18,9 +18,6 @@ export function Footer() {
         </nav>
         <ContactList />
       </div>
-      <p className="footer-word" aria-hidden="true" data-split>
-        {company.name}
-      </p>
       <div className="shell footer-note">
         <span>
           {company.name} · {company.town} · Fotografije su naši radovi.

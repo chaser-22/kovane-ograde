@@ -1,136 +1,151 @@
-/* The photographs: hung from a rod on a dark plastered wall, or laid out as a grid. */
+/* The photographs: an even hanging on white, with the words kept out of the way. */
 .gallery {
-  overflow: hidden;
   padding-block: clamp(5rem, 9vw, 9rem);
-  background:
-    radial-gradient(90% 40% at 12% 8%, rgb(120 102 80 / 0.08), transparent 70%),
-    radial-gradient(70% 35% at 90% 78%, rgb(120 102 80 / 0.07), transparent 70%),
-    var(--iron-deep);
-  color: var(--ivory);
+  background: var(--white);
 }
 .gallery-head {
-  display: grid;
-  justify-items: center;
-  gap: 1.2rem;
-  text-align: center;
-}
-.gallery > .shell + .shell {
-  margin-top: 2.5rem;
-}
-.gallery .eyebrow {
-  margin: 0;
-  color: var(--bronze-light);
-}
-.gallery h2 {
-  font-size: clamp(3.2rem, 7vw, 7.4rem);
-  line-height: 0.92;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 2rem;
+  margin-bottom: clamp(2rem, 4vw, 3.5rem);
 }
 .gallery h2 em {
-  color: var(--bronze-light);
+  color: var(--ember);
 }
 .filters {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-block: clamp(2.2rem, 4vw, 3.2rem) 2rem;
+  gap: 0.2rem clamp(1rem, 2.4vw, 2.2rem);
 }
 .filters button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  min-height: 46px;
-  padding: 0 1.25rem;
-  border: 1px solid rgb(245 242 235 / 0.22);
-  border-radius: 99px;
-  background: transparent;
-  font-size: 0.74rem;
-  font-weight: 800;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(var(--ember), var(--ember)) 0 100% / 0 2px no-repeat;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-soft);
   transition:
-    background 0.3s,
-    border-color 0.3s;
-}
-.filters small {
-  opacity: 0.6;
+    color 0.3s,
+    background-size 0.5s var(--ease);
 }
 .filters button:hover {
-  border-color: var(--ember);
+  color: var(--ink);
 }
 .filters button[aria-pressed="true"] {
-  border-color: var(--bronze-light);
-  background: var(--bronze-light);
-  color: var(--iron);
+  background-size: 100% 2px;
+  color: var(--ink);
+}
+.filters sup {
+  margin-left: 0.3rem;
+  font-size: 0.6rem;
+  color: var(--ember);
 }
 .wall {
-  columns: 4;
-  column-gap: clamp(8px, 1.2vw, 18px);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(1.6rem, 3vw, 3rem) clamp(10px, 1.6vw, 24px);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .wall li {
-  break-inside: avoid;
-  margin-bottom: clamp(8px, 1.2vw, 18px);
-  perspective: 900px;
-  animation: hang 0.8s var(--ease) both;
+  min-width: 0;
+  animation: rise 0.8s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
 }
-@keyframes hang {
-  from {
-    opacity: 0;
-    translate: 0 30px;
-  }
+.wall li:nth-child(4n + 2) {
+  --i: 1;
+}
+.wall li:nth-child(4n + 3) {
+  --i: 2;
+}
+.wall li:nth-child(4n) {
+  --i: 3;
 }
 .wall button {
-  position: relative;
-  display: block;
+  display: grid;
+  gap: 0.75rem;
   width: 100%;
-  overflow: hidden;
   padding: 0;
   border: 0;
-  background: #1c1f1b;
-  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-  transition: transform 0.35s var(--ease);
+  background: none;
+  text-align: left;
 }
-/* The glint, and a thread of hot metal round the edge. */
-.wall button::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border: 1px solid transparent;
-  background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), rgb(255 190 120 / 0.28), transparent 55%);
-  opacity: 0;
-  transition: opacity 0.35s;
-}
-.wall button:hover::after,
-.wall button:focus-visible::after {
-  border-color: var(--ember);
-  opacity: 1;
+.wall-photo {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: var(--stone);
 }
 .wall img {
-  display: block;
-  width: 100%;
-  height: auto;
+  object-fit: cover;
   transition: scale 1.1s var(--ease);
 }
-.wall button:hover img {
-  scale: 1.07;
+.wall button:hover img,
+.wall button:focus-visible img {
+  scale: 1.045;
+}
+.wall-caption {
+  display: flex;
+  gap: 0.9rem;
+  min-width: 0;
+  padding-bottom: 0.5rem;
+  background: linear-gradient(var(--ink), var(--ink)) 0 100% / 0 1px no-repeat;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  transition: background-size 0.6s var(--ease);
+}
+.wall button:hover .wall-caption {
+  background-size: 100% 1px;
+}
+.wall-caption small {
+  flex: none;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1.9;
+  color: var(--ember);
+}
+.wall-caption span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .gallery-more {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 1.6rem;
-  margin-top: 2.5rem;
+  margin-top: clamp(2.5rem, 5vw, 4rem);
   text-align: center;
 }
+
+/* While the wall is being rearranged each photograph is moved on its own. */
+html[data-morph="wall"] .wall li {
+  view-transition-name: var(--name);
+  animation: none;
+}
+html[data-morph="wall"] .header {
+  view-transition-name: header;
+}
+::view-transition-group(header) {
+  z-index: 100;
+}
+
 @media (max-width: 1100px) {
   .wall {
-    columns: 3;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 @media (max-width: 760px) {
   .wall {
-    columns: 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wall-caption {
+    font-size: 0.7rem;
   }
 }
 
@@ -142,12 +157,12 @@
   margin: 0;
   padding: 0;
   border: 0;
-  background: var(--iron-deep);
-  color: var(--ivory);
-  color-scheme: dark;
+  background: var(--paper);
+  color: var(--ink);
 }
 .viewer[open] {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
 .viewer-top,
@@ -156,7 +171,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 12px var(--gutter);
+  padding: 14px var(--gutter);
 }
 .viewer-top {
   font-size: 0.72rem;
@@ -165,21 +180,44 @@
 }
 .viewer-top button,
 .viewer-step {
+  flex: none;
   min-width: 44px;
   min-height: 44px;
-  border: 1px solid rgb(245 242 235 / 0.36);
+  border: 1px solid var(--line);
+  border-radius: 2px;
   background: transparent;
+  transition:
+    background 0.3s,
+    color 0.3s;
 }
 .viewer-top button {
   padding: 0 1rem;
 }
+.viewer-top button:hover,
+.viewer-step:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
 .viewer-photo {
-  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  min-height: 0;
+  padding-inline: var(--gutter);
   touch-action: pan-y pinch-zoom;
 }
 .viewer-photo img {
-  object-fit: contain;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
   user-select: none;
+}
+.viewer[open] .viewer-photo img {
+  view-transition-name: photo;
+}
+.viewer-photo[data-stepped] img {
+  animation: appear 0.5s ease both;
 }
 .viewer-bottom > div {
   display: grid;
@@ -187,138 +225,4 @@
   gap: 0.7rem;
   font-size: 0.85rem;
   text-align: center;
-}
-
-/* The rod and what hangs from it. */
-.rail {
-  --drop: clamp(34px, 6vh, 64px);
-  --plate: clamp(230px, 46vh, 430px);
-  position: relative;
-}
-.rail-rod {
-  position: absolute;
-  top: 14px;
-  left: -10px;
-  right: -10px;
-  z-index: 1;
-  height: 13px;
-  background: linear-gradient(#0c0d0e, #7b7f86 28%, #2b2d31 52%, #0a0b0c);
-  box-shadow: 0 16px 22px rgb(0 0 0 / 0.55);
-}
-.rail ul {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: clamp(18px, 2.6vw, 44px);
-  margin: 0;
-  padding: 20px var(--gutter) 46px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
-  list-style: none;
-  scrollbar-width: none;
-  cursor: grab;
-}
-.rail ul:active {
-  cursor: grabbing;
-}
-/* A warm lamp above the middle of the wall. */
-.rail::before {
-  content: "";
-  position: absolute;
-  inset: -140px 0 0;
-  pointer-events: none;
-  background: radial-gradient(46% 46% at 50% 30%, rgb(255 171 92 / 0.17), transparent 100%);
-}
-.rail li {
-  flex: none;
-  width: min(calc(var(--plate) * var(--ratio)), 78vw);
-}
-/* Alternate chain lengths, so the row has a rhythm. */
-.rail li:nth-child(even) {
-  --drop: clamp(70px, 11vh, 116px);
-}
-.swing {
-  position: relative;
-  padding-top: var(--drop);
-  transform-origin: 50% 0;
-}
-/* Two chains, each with a ring on the rod. */
-.swing::before,
-.swing::after {
-  content: "";
-  position: absolute;
-  top: -12px;
-  left: 16%;
-  width: 14px;
-  height: calc(var(--drop) + 18px);
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='26'%3E%3Cg fill='none' stroke='%236d7178' stroke-width='2.4'%3E%3Crect x='2.5' y='1' width='9' height='16' rx='4.5'/%3E%3Cpath d='M7 14v14M7-2v6' stroke='%234b4e54' stroke-width='3.4'/%3E%3C/g%3E%3C/svg%3E")
-    repeat-y;
-}
-.swing::after {
-  left: auto;
-  right: 16%;
-}
-.swing button {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: var(--plate);
-  padding: 0;
-  border: 7px solid #1d1f22;
-  outline: 1px solid rgb(185 161 125 / 0.42);
-  outline-offset: -8px;
-  background: #1c1f1b;
-  box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.09),
-    0 34px 48px -12px rgb(0 0 0 / 0.75);
-}
-.swing button:focus-visible {
-  outline: 2px solid var(--ember);
-  outline-offset: 5px;
-}
-.swing img {
-  object-fit: cover;
-  user-select: none;
-  filter: brightness(0.9);
-  transition: filter 0.4s;
-}
-.swing button:hover img,
-.swing button:focus-visible img {
-  filter: brightness(1.1);
-}
-.rail-foot {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 1.2rem;
-}
-.rail-foot button {
-  width: 46px;
-  height: 46px;
-  border: 1px solid rgb(245 242 235 / 0.28);
-  border-radius: 50%;
-  background: transparent;
-  transition: border-color 0.3s;
-}
-.rail-foot button:hover {
-  border-color: var(--ember);
-}
-.rail-foot span {
-  height: 2px;
-  overflow: hidden;
-  background: rgb(245 242 235 / 0.16);
-}
-.rail-foot i {
-  display: block;
-  height: 100%;
-  background: linear-gradient(90deg, #8a2503, var(--ember), #ffd79a);
-  transform: scaleX(0);
-  transform-origin: left;
-}
-@media (max-width: 700px) {
-  .rail {
-    --plate: clamp(230px, 44vh, 330px);
-  }
 }

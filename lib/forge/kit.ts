@@ -1,23 +1,41 @@
 import * as T from "three";
-import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
-import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
-import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
-import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
-export function createRenderer(alpha: boolean) {
-  const renderer = new T.WebGLRenderer({ antialias: true, alpha, powerPreference: "high-performance" });
+/** A transparent canvas, so the scenes sit directly on the page's paper. */
+export function createRenderer() {
+  const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(1);
+  renderer.setClearColor(0x000000, 0);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
   renderer.toneMapping = T.NeutralToneMapping;
   return renderer;
 }
 
-export async function loadTexture(url: string) {
-  const texture = await new T.TextureLoader().loadAsync(url);
-  texture.colorSpace = T.SRGBColorSpace;
-  return texture;
+/** A neutral photo studio for the metal to reflect. */
+export function studioEnvironment(renderer: T.WebGLRenderer) {
+  const room = new RoomEnvironment();
+  const pmrem = new T.PMREMGenerator(renderer);
+  const target = pmrem.fromScene(room, 0.04);
+  pmrem.dispose();
+  room.dispose();
+  return target;
+}
+
+/** Soft daylight from the upper left, with one shadow over `span` metres each way. */
+export function daylight(scene: T.Scene, span: number) {
+  const key = new T.DirectionalLight("#fff4e6", 2.1);
+  key.position.set(-6, 10, 7);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  Object.assign(key.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: 1, far: 36 });
+  key.shadow.bias = -0.0003;
+  key.shadow.normalBias = 0.025;
+  key.shadow.radius = 4;
+  const fill = new T.DirectionalLight("#dfe7f5", 0.55);
+  fill.position.set(7, 4, 3);
+  scene.add(key, fill, new T.HemisphereLight("#ffffff", "#b9b1a0", 1.35));
 }
 
 export function releaseRenderer(renderer: T.WebGLRenderer) {
@@ -27,94 +45,9 @@ export function releaseRenderer(renderer: T.WebGLRenderer) {
 
 export function disposeMeshes(root: T.Object3D) {
   root.traverse((item) => {
-    if (item instanceof T.Mesh || item instanceof T.Points || item instanceof T.LineSegments) {
+    if (item instanceof T.Mesh) {
       item.geometry.dispose();
       for (const material of [item.material].flat()) material.dispose();
     }
   });
 }
-
-// Final colour grade: warm light through the opening, vignette and fine film grain.
-const grade = {
-  uniforms: {
-    tDiffuse: { value: null },
-    time: { value: 0 },
-    aspect: { value: 1 },
-    glow: { value: 0 },
-    center: { value: new T.Vector2(0.5, 0.5) },
-    vignette: { value: 0.28 },
-    grain: { value: 0.03 },
-  },
-  vertexShader: /* glsl */ `
-    varying vec2 vUv;
-    void main() {
-      vUv = uv;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    }`,
-  fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse;
-    uniform float time, aspect, glow, vignette, grain;
-    uniform vec2 center;
-    varying vec2 vUv;
-    float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-    void main() {
-      vec3 color = texture2D(tDiffuse, vUv).rgb;
-      vec2 d = (vUv - center) * vec2(aspect, 1.0);
-      float halo = exp(-dot(d, d) * 5.0) * glow;
-      color = 1.0 - (1.0 - color) * (1.0 - vec3(1.0, 0.8, 0.52) * halo * 0.5);
-      float edge = smoothstep(0.35, 0.95, length((vUv - 0.5) * vec2(1.05, 0.95)));
-      color *= 1.0 - edge * vignette;
-      color += (hash(vUv * vec2(1731.0, 977.0) + fract(time * 7.0)) - 0.5) * grain;
-      gl_FragColor = vec4(color, 1.0);
-    }`,
-};
-
-export function createPipeline(
-  renderer: T.WebGLRenderer,
-  scene: T.Scene,
-  camera: T.Camera,
-  bloom: { strength: number; radius: number; threshold: number },
-) {
-  const composer = new EffectComposer(
-    renderer,
-    new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, samples: 4 }),
-  );
-  composer.setPixelRatio(1);
-  const glow = new UnrealBloomPass(new T.Vector2(1, 1), bloom.strength, bloom.radius, bloom.threshold);
-  const output = new OutputPass();
-  const finish = new ShaderPass(grade);
-  composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(glow);
-  composer.addPass(output);
-  composer.addPass(finish);
-  let width = 0,
-    height = 0;
-  return {
-    uniforms: finish.uniforms as typeof grade.uniforms,
-    setSize(w: number, h: number) {
-      if (w === width && h === height) return;
-      width = w;
-      height = h;
-      renderer.setSize(w, h, false);
-      composer.setSize(w, h);
-      finish.uniforms.aspect.value = w / h;
-    },
-    /** Builds the scene's shaders without freezing the page, for the buffer it is drawn into. */
-    compile() {
-      renderer.setRenderTarget(composer.readBuffer);
-      const ready = renderer.compileAsync(scene, camera);
-      renderer.setRenderTarget(null);
-      return ready;
-    },
-    render() {
-      composer.render();
-    },
-    dispose() {
-      glow.dispose();
-      output.dispose();
-      finish.dispose();
-      composer.dispose();
-    },
-  };
-}
-

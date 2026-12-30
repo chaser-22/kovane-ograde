@@ -39,3 +39,27 @@ export function useReducedMotion() {
     () => false,
   );
 }
+
+/**
+ * Makes a change to the page and lets the browser morph from the old picture to
+ * the new one. Without support, or with reduced motion, the change just happens.
+ */
+export function morph(update: () => unknown): Promise<unknown> {
+  if (!document.startViewTransition || matchMedia(reducedQuery).matches) return Promise.resolve(update());
+  return document.startViewTransition(async () => {
+    await update();
+  }).finished;
+}
+
+/** Waits until a picture can be painted, but never long enough to feel stuck. */
+export function decoded(image: HTMLImageElement | null) {
+  if (!image) return Promise.resolve();
+  return Promise.race([image.decode().catch(() => {}), new Promise((done) => setTimeout(done, 350))]);
+}
+
+/** A morph during which the page is marked, so that CSS can name what moves. */
+export function morphMarked(mark: string, update: () => unknown) {
+  const root = document.documentElement;
+  root.dataset.morph = mark;
+  return morph(update).finally(() => delete root.dataset.morph);
+}
