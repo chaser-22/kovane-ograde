@@ -11,8 +11,7 @@
   color: var(--ivory);
   transition:
     translate 0.7s var(--ease),
-    color 0.4s,
-    padding 0.5s var(--ease);
+    color 0.4s;
 }
 .header::before,
 .header::after {
@@ -37,9 +36,6 @@
 .header[data-on="light"]::after {
   opacity: 1;
 }
-.header[data-scrolled="true"] {
-  padding-block: 13px;
-}
 .header[data-hidden="true"]:not(:focus-within) {
   translate: 0 -150%;
 }
@@ -53,13 +49,10 @@
   flex: none;
   width: 64px;
   height: 64px;
-  transition:
-    width 0.5s var(--ease),
-    height 0.5s var(--ease);
+  transition: scale 0.5s var(--ease);
 }
 .header[data-scrolled="true"] .brand .logo {
-  width: 50px;
-  height: 50px;
+  scale: 0.8;
 }
 .brand > span {
   font-size: 0.76rem;
@@ -377,8 +370,7 @@
   .menu-button {
     display: inline-flex;
   }
-  .brand .logo,
-  .header[data-scrolled="true"] .brand .logo {
+  .brand .logo {
     width: 50px;
     height: 50px;
   }

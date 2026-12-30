@@ -38,6 +38,20 @@
   pointer-events: none;
   background: linear-gradient(transparent 55%, rgb(9 10 9 / 0.78));
 }
+/* Wide screens: the headline gets its own patch of dusk, which lifts once the gate takes the stage. */
+.forge-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0 45% 0 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgb(9 10 9 / 0.66), transparent);
+  opacity: 0;
+  transition: opacity 0.8s;
+}
+.forge[data-stage="0"] .forge-stage::before {
+  opacity: 1;
+}
 
 .forge-chapter {
   position: absolute;
@@ -47,11 +61,9 @@
   opacity: 0;
   visibility: hidden;
   translate: 0 36px;
-  filter: blur(8px);
   transition:
     opacity 0.7s var(--ease),
     translate 0.9s var(--ease),
-    filter 0.7s,
     visibility 0.7s;
 }
 .forge-chapter a {
@@ -64,7 +76,6 @@
   opacity: 1;
   visibility: visible;
   translate: 0;
-  filter: none;
 }
 .forge h1,
 .forge h2 {
@@ -186,7 +197,7 @@
   height: 2px;
   background: linear-gradient(90deg, #8a2503, var(--ember), #ffd79a);
   transform-origin: left;
-  scale: var(--p, 0) 1;
+  transform: scaleX(0);
 }
 @media (pointer: coarse) {
   .for-mouse {
@@ -234,5 +245,4 @@
 .forge[data-static] .forge-intro {
   opacity: 1;
   visibility: visible;
-  filter: none;
 }

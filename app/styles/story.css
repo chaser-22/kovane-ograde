@@ -1,107 +1,4 @@
-/* What the firm makes. */
-.services {
-  padding-block: clamp(6rem, 10vw, 10rem) clamp(4rem, 6vw, 6rem);
-  background: var(--iron-deep);
-  color: var(--ivory);
-}
-.services .eyebrow {
-  justify-content: center;
-  color: var(--bronze-light);
-}
-.services .eyebrow::after {
-  content: "";
-  width: 34px;
-  height: 2px;
-  background: var(--ember);
-}
-.services h2 {
-  max-width: 14ch;
-  margin-inline: auto;
-  font-size: clamp(3rem, 7vw, 7.6rem);
-  line-height: 0.92;
-  text-align: center;
-}
-.services h2 em {
-  color: var(--bronze-light);
-}
-.rows {
-  --x: 50%;
-  --y: 0px;
-  position: relative;
-  margin: clamp(3rem, 6vw, 5rem) 0 0;
-  padding: 0;
-  border-top: 1px solid rgb(185 161 125 / 0.28);
-  list-style: none;
-}
-.rows li {
-  border-bottom: 1px solid rgb(185 161 125 / 0.28);
-}
-.rows button {
-  display: grid;
-  grid-template-columns: 3rem minmax(0, 1.2fr) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: clamp(0.8rem, 2vw, 2rem);
-  width: 100%;
-  padding: clamp(1.4rem, 3vw, 2.6rem) 0;
-  border: 0;
-  background: transparent;
-  text-align: left;
-}
-.rows small {
-  font-size: 0.66rem;
-  font-weight: 800;
-  color: var(--ember);
-}
-.rows strong {
-  font-family: var(--serif);
-  font-size: clamp(2.3rem, 5.6vw, 5.8rem);
-  font-weight: 500;
-  line-height: 1;
-  transition:
-    translate 0.5s var(--ease),
-    color 0.3s;
-}
-.rows button > span:not(.arrow) {
-  font-size: 0.9rem;
-  color: #cbc6ba;
-}
-.rows button:hover strong,
-.rows button:focus-visible strong {
-  color: var(--bronze-light);
-  font-style: italic;
-  translate: 14px 0;
-}
-.row-photo {
-  position: absolute;
-  top: var(--y);
-  left: var(--x);
-  z-index: 2;
-  width: 260px;
-  aspect-ratio: 4 / 5;
-  overflow: hidden;
-  pointer-events: none;
-  opacity: 0;
-  scale: 0.6;
-  rotate: -8deg;
-  translate: -50% -50%;
-  box-shadow: 0 30px 80px rgb(0 0 0 / 0.55);
-  transition:
-    opacity 0.35s,
-    scale 0.5s var(--ease),
-    rotate 0.6s var(--ease),
-    top 0.25s ease-out,
-    left 0.25s ease-out;
-}
-.row-photo img {
-  object-fit: cover;
-}
-@media (hover: hover) and (pointer: fine) {
-  .rows li:has(button:hover) .row-photo {
-    opacity: 1;
-    scale: 1;
-    rotate: 4deg;
-  }
-}
+/* What the firm promises, and the running band of lettering. */
 .services-promises {
   display: flex;
   flex-wrap: wrap;
@@ -130,33 +27,58 @@
   rotate: 45deg;
 }
 
-@media (max-width: 900px) {
-  .rows button {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .rows small {
-    display: none;
-  }
-  .rows button > span:not(.arrow) {
-    grid-column: 1;
-  }
-  .rows .arrow {
-    grid-area: 1 / 2;
+
+/* Two lines of huge lettering that slide past each other as the page scrolls. */
+.band {
+  overflow: hidden;
+  padding-block: clamp(2rem, 4vw, 4rem);
+  border-block: 1px solid rgb(185 161 125 / 0.2);
+  background: #090a09;
+  font-family: var(--serif);
+  font-size: clamp(3.4rem, 9vw, 10rem);
+  font-style: italic;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.band p {
+  width: max-content;
+  translate: -8% 0;
+}
+.band p:first-child {
+  color: var(--bronze-light);
+}
+.band p:last-child {
+  color: transparent;
+  -webkit-text-stroke: 1px rgb(239 217 176 / 0.55);
+  translate: -32% 0;
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .band {
+      view-timeline: --band;
+    }
+    .band p {
+      animation: slide-left linear both;
+      animation-timeline: --band;
+    }
+    .band p:last-child {
+      animation-name: slide-right;
+    }
   }
 }
-/* Without a mouse each row carries its photograph under the words. */
-@media (hover: none), (pointer: coarse) {
-  .row-photo {
-    position: relative;
-    top: auto;
-    left: auto;
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    margin-bottom: 1.4rem;
-    opacity: 1;
-    scale: 1;
-    rotate: 0deg;
-    translate: 0;
-    box-shadow: none;
+@keyframes slide-left {
+  from {
+    translate: 4% 0;
+  }
+  to {
+    translate: -34% 0;
+  }
+}
+@keyframes slide-right {
+  from {
+    translate: -44% 0;
+  }
+  to {
+    translate: -4% 0;
   }
 }

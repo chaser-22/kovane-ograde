@@ -36,13 +36,16 @@ export function useScene({
   host,
   create,
   onFrame,
+  still = false,
 }: {
   section: RefObject<HTMLElement | null>;
   host: RefObject<HTMLElement | null>;
   create: () => Promise<LiveScene>;
   onFrame?: (frame: SceneFrame) => void;
+  /** The scene holds still for reduced motion by itself, so it may still be shown. */
+  still?: boolean;
 }) {
-  const reduced = useReducedMotion();
+  const reduced = useReducedMotion() && !still;
   const callback = useRef(onFrame);
   useEffect(() => {
     callback.current = onFrame;

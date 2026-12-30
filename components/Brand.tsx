@@ -2,8 +2,8 @@ import Image from "next/image";
 import { address, company, mailto, mapUrl, tel } from "../lib/company";
 
 export const sections = [
-  ["radovi", "Radovi"],
   ["usluge", "Usluge"],
+  ["radovi", "Radovi"],
   ["kontakt", "Kontakt"],
 ] as const;
 

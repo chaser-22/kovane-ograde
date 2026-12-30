@@ -7,8 +7,7 @@ import { scrollToSection } from "../lib/motion";
 import { workSrc, type Category, type Work } from "../lib/works";
 import { Arrow, ContactList } from "./Brand";
 import { Gallery, type Filter } from "./Gallery";
-import { Ring } from "./Ring";
-import { Services } from "./Services";
+import { Yard } from "./Yard";
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
 
@@ -166,13 +165,12 @@ export function WorkAndInquiry() {
 
   return (
     <>
-      <Ring onQuote={quote} />
+      <Yard onPick={pick} onQuote={quote} />
       <div className="band" aria-hidden="true">
         <p>Kapije · Ograde · Stepeništa · Namještaj · Kapije · Ograde</p>
         <p>Izrada po mjeri · Stručan dizajn · Danilovgrad · Izrada po mjeri</p>
       </div>
       <Gallery filter={filter} onFilter={setFilter} onQuote={quote} />
-      <Services onPick={pick} />
       <Inquiry selection={selection} heading={heading} />
     </>
   );

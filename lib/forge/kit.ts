@@ -1,5 +1,4 @@
 import * as T from "three";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
@@ -13,15 +12,6 @@ export function createRenderer(alpha: boolean) {
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.toneMapping = T.NeutralToneMapping;
   return renderer;
-}
-
-export function environmentMap(renderer: T.WebGLRenderer) {
-  const room = new RoomEnvironment();
-  const pmrem = new T.PMREMGenerator(renderer);
-  const target = pmrem.fromScene(room, 0.04);
-  pmrem.dispose();
-  room.dispose();
-  return target;
 }
 
 export async function loadTexture(url: string) {

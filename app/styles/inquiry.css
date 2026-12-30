@@ -62,8 +62,7 @@
   gap: 1.5rem;
   padding: clamp(1.3rem, 3vw, 2.8rem);
   border: 1px solid rgb(185 161 125 / 0.24);
-  background: rgb(16 18 16 / 0.74);
-  backdrop-filter: blur(16px);
+  background: rgb(16 18 16 / 0.9);
 }
 .selection {
   display: grid;

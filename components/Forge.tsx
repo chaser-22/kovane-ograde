@@ -31,6 +31,7 @@ export function Forge() {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<ForgeScene | null>(null);
   const sound = useRef(false);
+  const bar = useRef<HTMLDivElement>(null);
   const [loud, setLoud] = useState(false);
 
   const create = useCallback(async () => {
@@ -43,7 +44,7 @@ export function Forge() {
     if (!node) return;
     const stage = String(chapter(progress));
     if (node.dataset.stage !== stage) node.dataset.stage = stage;
-    node.style.setProperty("--p", progress.toFixed(4));
+    if (bar.current) bar.current.style.transform = `scaleX(${progress.toFixed(4)})`;
   }, []);
 
   useScene({ section, host, create, onFrame });
@@ -80,7 +81,7 @@ export function Forge() {
           </h1>
           <p>Kapije, ograde, stepeništa i kovani namještaj.</p>
           <div className="forge-actions">
-            <a className="button button-bronze" href="#prostor" data-magnetic>
+            <a className="button button-bronze" href="#radovi" data-magnetic>
               Pogledajte radove <Arrow />
             </a>
             <a className="button button-ghost" href="#kontakt">
@@ -106,8 +107,8 @@ export function Forge() {
             Od vatre <em>do vašeg doma.</em>
           </h2>
           <p>Ovo je fotografija našeg rada. Ima ih još.</p>
-          <a className="button button-bronze" href="#prostor">
-            Uđite među radove <Arrow />
+          <a className="button button-bronze" href="#usluge">
+            Prošetajte oko kuće <Arrow />
           </a>
         </div>
 
@@ -129,7 +130,7 @@ export function Forge() {
           </button>
         </div>
         <p className="forge-note">3D ilustracija</p>
-        <div className="forge-progress" aria-hidden="true" />
+        <div className="forge-progress" ref={bar} aria-hidden="true" />
       </div>
     </section>
   );

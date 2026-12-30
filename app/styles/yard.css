@@ -1,0 +1,315 @@
+/* The house tour. */
+.yard {
+  position: relative;
+  padding-bottom: clamp(4rem, 6vw, 6rem);
+  background: var(--iron-deep);
+  color: var(--ivory);
+}
+.yard-stage {
+  position: relative;
+  isolation: isolate;
+  height: max(100svh, 640px);
+  overflow: hidden;
+}
+.yard-sky,
+.yard-sky i {
+  position: absolute;
+  inset: 0;
+}
+.yard-sky {
+  z-index: -1;
+}
+/* One sky for each hour, crossfaded. */
+.yard-sky i {
+  opacity: 0;
+  transition: opacity 1.4s;
+}
+.yard-sky i:nth-child(1) {
+  background: radial-gradient(120% 90% at 75% 8%, #e8f1fb, #8fb3da 45%, #4f7197);
+}
+.yard-sky i:nth-child(2) {
+  background: linear-gradient(#171b33, #4a3a57 38%, #b4633f 62%, #3a2620 82%, var(--iron-deep));
+}
+.yard-sky i:nth-child(3) {
+  background: radial-gradient(130% 100% at 70% 0%, #1b2a4a, #0b1122 45%, #07090f);
+}
+.yard[data-hour="dan"] .yard-sky i:nth-child(1),
+.yard[data-hour="sumrak"] .yard-sky i:nth-child(2),
+.yard[data-hour="noc"] .yard-sky i:nth-child(3) {
+  opacity: 1;
+}
+/* Shade behind the words. */
+.yard-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0 55% 0 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgb(9 10 9 / 0.5), transparent);
+}
+.yard-head,
+.yard-hours,
+.yard-note,
+.yard-markers button {
+  z-index: 2;
+}
+/* The sky gives way to the page. */
+.yard-stage::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 18%;
+  pointer-events: none;
+  background: linear-gradient(transparent, var(--iron-deep));
+}
+.yard-canvas {
+  position: absolute;
+  inset: 0;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.yard-canvas:active {
+  cursor: grabbing;
+}
+.yard-canvas:focus-visible {
+  outline-offset: -6px;
+}
+.yard-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: forge-in 0.9s ease both;
+}
+
+.yard-markers button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  transition:
+    opacity 0.35s,
+    visibility 0.35s;
+}
+.yard-markers button[data-away] {
+  opacity: 0;
+  visibility: hidden;
+}
+.yard-markers span {
+  position: absolute;
+  top: -19px;
+  left: -19px;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  height: 38px;
+  padding: 0 1rem 0 2.3rem;
+  border: 1px solid rgb(245 242 235 / 0.28);
+  border-radius: 99px;
+  background: rgb(14 16 13 / 0.72);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: background 0.3s;
+}
+.yard-markers span::before {
+  content: "";
+  position: absolute;
+  left: 13px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--ember);
+  animation: marker-pulse 2.2s ease-out infinite;
+}
+@keyframes marker-pulse {
+  from {
+    box-shadow: 0 0 0 0 rgb(240 106 29 / 0.8);
+  }
+  to {
+    box-shadow: 0 0 0 14px rgb(240 106 29 / 0);
+  }
+}
+.yard-markers button:hover span {
+  background: var(--iron-deep);
+}
+
+.yard-head {
+  position: absolute;
+  top: clamp(6rem, 13vh, 8rem);
+  left: var(--gutter);
+  pointer-events: none;
+  text-shadow: 0 2px 30px rgb(0 0 0 / 0.55);
+}
+.yard .eyebrow {
+  margin-bottom: 0.9rem;
+  color: var(--bronze-light);
+}
+.yard h2 {
+  font-size: clamp(3rem, 5.4vw, 5.8rem);
+  line-height: 0.92;
+}
+.yard h2 em {
+  display: block;
+  color: var(--bronze-light);
+}
+.yard-hours {
+  position: absolute;
+  top: clamp(6rem, 13vh, 8rem);
+  right: var(--gutter);
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 99px;
+  background: rgb(14 16 13 / 0.66);
+}
+.yard-hours button,
+.yard-tabs button {
+  min-height: 40px;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+  transition:
+    background 0.3s,
+    color 0.3s;
+}
+.yard-hours button[aria-pressed="true"],
+.yard-tabs button[aria-pressed="true"] {
+  background: var(--bronze-light);
+  color: var(--iron);
+}
+.yard-note {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  writing-mode: vertical-rl;
+  font-size: 0.52rem;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgb(245 242 235 / 0.6);
+  text-shadow: 0 0 8px rgb(0 0 0 / 0.8);
+}
+
+/* The card sits over the lower left of the stage. */
+.yard-panel {
+  position: absolute;
+  top: calc(max(100svh, 640px) - 1.6rem);
+  left: var(--gutter);
+  right: var(--gutter);
+  translate: 0 -100%;
+  display: grid;
+  justify-items: start;
+  gap: 0.8rem;
+  pointer-events: none;
+}
+.yard-tabs,
+.yard-card {
+  pointer-events: auto;
+}
+.yard-tabs {
+  order: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: 24px;
+  background: rgb(14 16 13 / 0.82);
+}
+.yard-card {
+  display: grid;
+  justify-items: start;
+  gap: 0.8rem;
+  width: min(340px, 100%);
+  padding: 1.4rem;
+  border: 1px solid rgb(185 161 125 / 0.28);
+  background: rgb(14 16 13 / 0.86);
+  font-size: 0.86rem;
+  animation: rise 0.6s var(--ease) both;
+}
+.yard-card h3 {
+  font-size: 2.1rem;
+  line-height: 1;
+}
+.yard-card p {
+  color: #cbc6ba;
+}
+.yard-card ul {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.yard-card li button {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: #1c1f1b;
+}
+.yard-card li img {
+  object-fit: cover;
+  transition: scale 0.6s var(--ease);
+}
+.yard-card li button:hover img {
+  scale: 1.1;
+}
+.yard-card .button {
+  justify-self: stretch;
+  min-height: 46px;
+}
+
+.yard[data-static] :is(.yard-canvas, .yard-markers, .yard-hours, .yard-note) {
+  display: none;
+}
+
+@media (max-width: 900px), (max-height: 700px) and (max-width: 1100px) {
+  .yard-stage {
+    height: max(78svh, 520px);
+  }
+  .yard-panel {
+    position: static;
+    translate: 0;
+    padding-inline: var(--gutter);
+    margin-top: -1rem;
+  }
+  .yard-tabs {
+    order: 0;
+    position: relative;
+  }
+  .yard-card {
+    width: 100%;
+  }
+  .yard-head {
+    top: 5.5rem;
+  }
+  .yard-hours {
+    top: auto;
+    right: auto;
+    left: var(--gutter);
+    bottom: 2.4rem;
+    z-index: 1;
+  }
+  .yard-markers span {
+    padding: 0;
+    width: 38px;
+    color: transparent;
+    gap: 0;
+  }
+}
