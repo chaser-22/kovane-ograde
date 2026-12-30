@@ -23,7 +23,7 @@ export function Footer() {
       </p>
       <div className="shell footer-note">
         <span>
-          {company.name} · {company.town} · Vizuali na stranici su konceptualni prikazi.
+          {company.name} · {company.town} · Fotografije su naši radovi.
         </span>
         <a href="#vrh">Na vrh</a>
       </div>

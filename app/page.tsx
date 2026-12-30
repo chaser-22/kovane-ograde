@@ -1,8 +1,8 @@
 import { Cursor } from "../components/Cursor";
-import { Entrance } from "../components/Entrance";
 import { Footer } from "../components/Footer";
 import { Header } from "../components/Header";
-import { StudioAndInquiry } from "../components/Inquiry";
+import { Hero } from "../components/Hero";
+import { WorkAndInquiry } from "../components/Inquiry";
 import { Motion } from "../components/Motion";
 import { Services } from "../components/Services";
 
@@ -14,9 +14,10 @@ export default function Home() {
       </a>
       <Header />
       <main id="sadrzaj" tabIndex={-1}>
-        <Entrance />
-        <Services />
-        <StudioAndInquiry />
+        <Hero />
+        <WorkAndInquiry>
+          <Services />
+        </WorkAndInquiry>
       </main>
       <Footer />
       <Cursor />

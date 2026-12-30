@@ -1,11 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState, type FormEvent, type RefObject } from "react";
+import { useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
 import { company } from "../lib/company";
 import { scrollToSection } from "../lib/motion";
+import { workSrc, type Work } from "../lib/works";
 import { Arrow, ContactList } from "./Brand";
-import { GateStudio, type QuoteSelection } from "./Studio";
+import { Gallery } from "./Gallery";
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
 
@@ -20,7 +21,7 @@ function Inquiry({
   selection,
   heading,
 }: {
-  selection: QuoteSelection | null;
+  selection: Work | null;
   heading: RefObject<HTMLHeadingElement | null>;
 }) {
   const [status, setStatus] = useState("");
@@ -44,9 +45,7 @@ function Inquiry({
       `Ime: ${value("name")}`,
       `Kontakt: ${value("contact")}`,
       `Lokacija: ${value("location")}`,
-      selection ? `Odabrani dizajn: ${selection.details}` : "",
-      selection ? `Prikaz dizajna: ${selection.link}` : "",
-      selection?.image ? "Prikaz na fotografiji pripremljen je kao PNG prilog." : "",
+      selection ? `Sviđa mi se rad: ${selection.alt} (${location.origin}${workSrc(selection.id)})` : "",
       `Poruka: ${value("message")}`,
     ]
       .filter(Boolean)
@@ -55,13 +54,7 @@ function Inquiry({
       const body = encodeURIComponent(message.replace(/\r?\n/g, "\r\n"));
       window.location.href = `mailto:${company.email}?subject=${encodeURIComponent(subject)}&body=${body}`;
       setStatus(
-        [
-          "Otvara se vaša e-mail aplikacija. Upit je poslat tek kada ga tamo pošaljete.",
-          selection?.image ? "Priložite i preuzeti prikaz (PNG)." : "",
-          `Ako se ništa ne otvori, kopirajte upit i pošaljite ga na ${company.email}.`,
-        ]
-          .filter(Boolean)
-          .join(" "),
+        `Otvara se vaša e-mail aplikacija. Upit je poslat tek kada ga tamo pošaljete. Ako se ništa ne otvori, kopirajte upit i pošaljite ga na ${company.email}.`,
       );
       return;
     }
@@ -80,7 +73,7 @@ function Inquiry({
 
   return (
     <section id="kontakt" className="inquiry" data-theme="dark" aria-labelledby="inquiry-title">
-      <Image className="inquiry-backdrop" src="/concepts/adriatic-villa.webp" alt="" fill sizes="100vw" />
+      <Image className="inquiry-backdrop" src="/hero/01.webp" alt="" fill sizes="100vw" />
       <div className="shell inquiry-grid">
         <div className="inquiry-intro">
           <p className="eyebrow">Kontakt</p>
@@ -88,8 +81,7 @@ function Inquiry({
             Razgovarajmo <em>o vašoj ideji.</em>
           </h2>
           <p>
-            Pošaljite upit e-mailom ili ga kopirajte za poruku na Instagramu. Možete nas i pozvati. Ako ste dodali
-            fotografiju, preuzmite prikaz kao PNG i priložite ga poruci.
+            Pošaljite upit e-mailom ili ga kopirajte za poruku na Instagramu. Možete nas i pozvati.
           </p>
           <ContactList />
           <p className="inquiry-privacy">
@@ -98,12 +90,19 @@ function Inquiry({
         </div>
         <form onSubmit={prepareInquiry}>
           <div className="selection" aria-live="polite">
-            {selection?.still && (
-              <Image src={selection.still} alt="Vaš odabrani dizajn" width={720} height={445} unoptimized />
+            {selection && (
+              <Image
+                key={selection.id}
+                src={workSrc(selection.id)}
+                alt={selection.alt}
+                width={selection.width}
+                height={selection.height}
+                sizes="(max-width: 900px) 90vw, 45vw"
+              />
             )}
             <p>
-              <strong>Odabrani dizajn</strong>
-              {selection ? selection.details : "Odaberite dizajn u studiju ili opišite svoju ideju."}
+              <strong>Odabrani rad</strong>
+              {selection ? selection.alt : "Otvorite fotografiju među radovima ili opišite svoju ideju."}
             </p>
           </div>
           <div className="form-grid">
@@ -131,11 +130,6 @@ function Inquiry({
             <button className="button button-ghost" name="channel" value="copy">
               Kopirajte upit
             </button>
-            {selection?.image && (
-              <a className="text-link" download="monte-kov-koncept.png" href={selection.image}>
-                Preuzmite prikaz (PNG)
-              </a>
-            )}
           </div>
           <p className="copy-status" role="status">
             {status}
@@ -152,17 +146,20 @@ function Inquiry({
   );
 }
 
-export function StudioAndInquiry() {
+/** The gallery and the inquiry, joined so that a chosen photograph travels with the message. */
+export function WorkAndInquiry({ children }: { children: ReactNode }) {
   const heading = useRef<HTMLHeadingElement>(null);
-  const [selection, setSelection] = useState<QuoteSelection | null>(null);
+  const [selection, setSelection] = useState<Work | null>(null);
   return (
     <>
-      <GateStudio
-        onQuote={(draft) => {
-          setSelection(draft);
-          scrollToSection("kontakt", heading.current);
+      <Gallery
+        onQuote={(work) => {
+          setSelection(work);
+          // The viewer has just closed: scroll once the page can move again.
+          requestAnimationFrame(() => scrollToSection("kontakt", heading.current));
         }}
       />
+      {children}
       <Inquiry selection={selection} heading={heading} />
     </>
   );

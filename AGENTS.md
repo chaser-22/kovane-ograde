@@ -1,37 +1,26 @@
 # Monte Kov — agent instructions
 
-Website of Monte Kov, Danilovgrad (fences, gates, wrought-iron furniture). Concept: **Beyond the Gate**. Copy is Montenegrin Latin with correct č ć š ž đ; English later. Next.js App Router, TypeScript, plain CSS, GSAP, Lenis, Three.js. No backend.
-Page: entrance → services → Gate Studio → inquiry. Short on purpose: don't restore the collection or craft sections (kept on `backup/full-page`). `docs/brief.md` is history, not instructions.
+Website of Monte Kov, Danilovgrad (fences, gates, wrought-iron furniture): a portfolio of the firm's real work. Copy is Montenegrin Latin with correct č ć š ž đ. Next.js App Router, TypeScript, plain CSS, GSAP, Lenis. No backend.
+Page: hero photographs → gallery → services → inquiry. The 3D Gate Studio lives in its own repository, `monte-kov-studio`; don't bring it back here.
 
 ## Design
-- Adriatic luxury meets iron studio: editorial, generous space, quiet motion. No template look, rounded-card piles, neon or gratuitous gradients.
-- Colors (`app/styles/base.css`): iron #171916, charcoal #343831, bronze #B9A17D, ink-bronze #725534 (small text on light), limestone #DED5C5, ivory #F5F2EB, ember #F06A1D (accent lines only).
-- Fonts, self-hosted: Cormorant Garamond headlines, Manrope body.
+- Editorial, generous space, quiet motion; the photographs carry the page. No template look, rounded-card piles, neon or gratuitous gradients.
+- Colour and type tokens are in `app/styles/base.css`. Cormorant Garamond headlines, Manrope body, self-hosted.
 - Must hold at 390, 768 and 1440 px without sideways scroll, by keyboard and with reduced motion. Content never depends on animation.
 
 ## No invented facts
-- Never invent projects, prices, testimonials, years of experience, certifications, contacts or capabilities.
-- Label concept and AI imagery as such. Don't scrape Instagram or publish client material without permission.
+- Never invent projects, locations, prices, testimonials, years of experience, certifications, contacts or capabilities.
+- Gallery photographs are the firm's own, used with its permission. Describe only what is visible in them.
+- Strip metadata (GPS) from any new photograph.
 - Store no customer data or secrets, and never claim something was sent when it wasn't.
 
 ## Where things live
-- `app/`: `page.tsx` section order · `layout.tsx` title and search data · `fonts.ts`
-- `app/styles/`: `base` tokens · `chrome` header, footer, cursor · `entrance` · `story` services · `studio` · `inquiry`
-- `components/`: `Header`, `Entrance`, `Services`, `Studio`, `Inquiry` (also joins it to Studio), `Footer`
-- `components/`: `Brand` logo, nav list, contacts · `Cursor` pointer label · `Motion` smooth scroll and `data-*` reveals
-- `components/studio/`: `Stage` 3D and photo view · `panels` choice tabs · `controls` inputs · `icons`
-- `lib/catalog.ts`: products, options, what fits what, design links. Change the offer here only.
-- `lib/company.ts`: contact details
-- `lib/showroom/`: `forge` gate geometry · `scene` Studio renderer · `entrance` hero · `masonry` walls · `kit` shared 3D · `flat` no-WebGL
-- `lib/`: `use-scene` scene loop · `motion` scrolling · `property-photo` visitor photo · `spiral` SVG curl
-- `public/`: images. Entrance stills must match the first 3D frame (README, "Assets").
+- `app/page.tsx` section order · `app/layout.tsx` title and search data · `app/styles/` one file per area
+- `components/`: `Header`, `Hero`, `Gallery`, `Services`, `Inquiry` (also joins it to Gallery), `Footer`, `Brand`, `Cursor`, `Motion`
+- `lib/works.ts` gallery list · `lib/company.ts` contacts · `public/work/` gallery images · `public/hero/` large hero images
 
 ## Working rules
-- Search first; read only what the change needs, and only line ranges in big files.
-- No subagents, web search, refactors or extras that weren't asked for.
 - After code changes: `npm run typecheck` and `npm run lint`. Before a commit: `npm run build`.
-- Use the browser only for visual changes, at the screen width affected. Its pane may draw no animation frames, so check that before calling motion broken.
-- Reply in a few lines: what changed and what's unverified.
 - Work on a feature branch. No merge or production deploy without review.
 
 <!-- BEGIN:nextjs-agent-rules -->

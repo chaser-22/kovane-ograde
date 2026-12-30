@@ -1,15 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import "./styles/base.css";
 import "./styles/chrome.css";
-import "./styles/entrance.css";
+import "./styles/hero.css";
+import "./styles/gallery.css";
 import "./styles/story.css";
-import "./styles/studio.css";
 import "./styles/inquiry.css";
 import { cormorant, cormorantExt, manrope, manropeExt } from "./fonts";
 import { company } from "../lib/company";
 
-const title = `${company.name} | Ograde, kapije i kovani namještaj`;
-const description = `${company.name}, ${company.town}: ograde, kapije i kovani namještaj, izrada po mjeri i stručan dizajn. Oblikujte svoju kapiju u studiju i zatražite ponudu.`;
+const title = `${company.name} | Kovane ograde i kapije, ${company.town}`;
+const description = `${company.name}, ${company.town}: ograde, kapije i kovani namještaj, izrada po mjeri i stručan dizajn. Pogledajte fotografije naših radova i zatražite ponudu.`;
 
 export const metadata: Metadata = {
   title,

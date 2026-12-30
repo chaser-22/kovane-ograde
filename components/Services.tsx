@@ -102,10 +102,10 @@ const services = [
   },
   {
     name: "Kapije",
-    text: "Ulaz koji se prvi vidi. Prvu ideju možete složiti u Studiju kapija.",
+    text: "Ulaz koji se prvi vidi: krilne, klizne i pješačke, izrađene po mjeri.",
     drawing: <Gate />,
-    href: "#studio",
-    action: "Otvorite Studio",
+    href: "#kontakt",
+    action: "Zatražite ponudu",
   },
   {
     name: "Kovani namještaj",

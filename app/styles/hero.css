@@ -1,0 +1,100 @@
+/* Full-screen photographs of finished work. */
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 100svh;
+  padding-block: 8rem 1.5rem;
+  background: var(--iron-deep);
+  color: var(--ivory);
+}
+.hero-photos {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+}
+.hero-photos img {
+  object-fit: cover;
+  /* Crops from the bottom first, where the photographs carry the firm's stamp. */
+  object-position: 50% 25%;
+  opacity: 0;
+  scale: 1.08;
+  transition:
+    opacity 1.6s ease,
+    scale 8s linear;
+}
+.hero-photos img[data-on="true"] {
+  opacity: 1;
+  scale: 1;
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(transparent 30%, rgb(16 18 16 / 0.88)),
+    linear-gradient(90deg, rgb(16 18 16 / 0.6), transparent 65%);
+}
+.hero-copy {
+  display: grid;
+  justify-items: start;
+  gap: 1.4rem;
+}
+.hero .eyebrow {
+  margin: 0;
+  color: var(--bronze-light);
+}
+.hero h1 {
+  max-width: 13ch;
+  font-size: clamp(3.3rem, 8.4vw, 8.6rem);
+  line-height: 0.9;
+}
+.hero h1 em {
+  display: block;
+  color: var(--bronze-light);
+}
+.hero-copy > p {
+  max-width: 42ch;
+}
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+.hero-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.6rem;
+  margin-top: 2.4rem;
+  border-top: 1px solid rgb(245 242 235 / 0.24);
+}
+.hero-controls button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-top: 2px solid transparent;
+  margin-top: -1px;
+  background: none;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgb(245 242 235 / 0.72);
+}
+.hero-controls button[aria-pressed="true"] {
+  border-top-color: var(--ember);
+  color: var(--ivory);
+}
+.hero-controls .hero-pause {
+  margin-left: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-photos img {
+    scale: 1;
+    transition: none;
+  }
+}
