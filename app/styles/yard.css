@@ -59,7 +59,7 @@
 }
 .yard-model figcaption {
   padding-top: 0.6rem;
-  font-size: 0.64rem;
+  font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.2em;
   text-align: right;
@@ -171,6 +171,46 @@
   }
   .yard-progress {
     margin-top: 1rem;
+  }
+}
+
+/* A phone on its side: words on the left, the house on the right. */
+@media (max-height: 560px) {
+  .yard-stage {
+    min-height: 0;
+    padding-bottom: 0.6rem;
+  }
+  .yard-grid {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      "head model"
+      "panel model";
+    column-gap: 1.5rem;
+  }
+  .yard-head {
+    padding-top: 0;
+  }
+  .yard .eyebrow {
+    margin-bottom: 0.4rem;
+  }
+  .yard h2 {
+    font-size: 1.7rem;
+  }
+  .yard-model {
+    margin: 0;
+  }
+  .yard-stops li {
+    gap: 0.3rem;
+  }
+  .yard-stops h3 {
+    font-size: 1.6rem;
+  }
+  .yard-stops p {
+    font-size: 0.85rem;
+  }
+  .yard-progress {
+    margin-top: 0.6rem;
   }
 }
 

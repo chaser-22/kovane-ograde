@@ -69,7 +69,7 @@
 }
 .brand small {
   display: block;
-  font-size: 0.54rem;
+  font-size: 0.65rem;
   letter-spacing: 0.34em;
   color: var(--ink-soft);
 }
@@ -244,7 +244,7 @@
   color: var(--ember);
 }
 .contacts small {
-  font-size: 0.6rem;
+  font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -331,5 +331,20 @@
 @media (max-width: 520px) {
   .footer-top {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (pointer: coarse) {
+  .header-nav a,
+  .footer nav a {
+    padding-block: 0.7rem;
+  }
+  .contacts a {
+    padding-block: 3px;
+  }
+  .footer-note a {
+    display: inline-block;
+    min-width: 44px;
+    padding-block: 0.8rem;
   }
 }

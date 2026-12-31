@@ -36,6 +36,17 @@ export function Entrance() {
       {stills.map(([name, media]) => (
         <link key={name} rel="preload" as="image" href={`/showroom/${name}.webp`} media={media} fetchPriority="high" />
       ))}
+      {/* The 3D scene's two pictures, fetched while its code is still on the way. */}
+      {["villa-hd", "limestone"].map((name) => (
+        <link
+          key={name}
+          rel="preload"
+          as="image"
+          href={`/showroom/${name}.webp`}
+          media="(prefers-reduced-motion: no-preference)"
+          crossOrigin="anonymous"
+        />
+      ))}
       <div className="entrance-stage">
         <div
           className="entrance-view"

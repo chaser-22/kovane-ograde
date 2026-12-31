@@ -7,7 +7,7 @@ Page: a scroll-through 3D gate entrance (the one the first website had) → four
 - A light, clean gallery for black iron: warm paper, ink and one ember accent. Professional and calm; the firm's photographs stay the proof.
 - 3D is the gate entrance and, lower down, the house model; photographs carry the rest. Nothing in 3D is pressed, clicked or follows the mouse (the owner asked for this): scrolling moves the entrance and the house tour; the house has nothing to click. The gallery ring is swiped, dragged or stepped with arrows.
 - Colour and type tokens are in `app/styles/base.css`. Cormorant Garamond headlines, Manrope body, self-hosted.
-- Must hold at 390, 768 and 1440 px without sideways scroll, by keyboard and with reduced motion. Content never depends on animation.
+- Must hold at 390, 768 and 1440 px, and on a phone on its side (667×375), without sideways scroll, by keyboard and with reduced motion. Content never depends on animation.
 - The entrance and the house are illustrations, labelled as such; never present them as the firm's work.
 - Keep it smooth: animate `transform` and `opacity` only, avoid animated filters and backdrop blur, and build GPU resources (`prepare`) before a scene is first shown.
 
