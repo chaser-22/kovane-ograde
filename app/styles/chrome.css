@@ -30,7 +30,7 @@
 .header[data-hidden="true"]:not(:focus-within) {
   translate: 0 -101%;
 }
-/* Over the opening photograph, before the paper bar arrives, everything is white. */
+/* Over the opening scene, before the paper bar arrives, everything is white. */
 .header:not([data-scrolled="true"]) {
   color: #fff;
 }

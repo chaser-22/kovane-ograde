@@ -1,14 +1,14 @@
 # Monte Kov — agent instructions
 
 Website of Monte Kov, Danilovgrad (fences, gates, wrought-iron furniture): a portfolio of the firm's real work. Copy is Montenegrin Latin with correct č ć š ž đ. Next.js App Router, TypeScript, plain CSS, GSAP, Lenis, Three.js. No backend.
-Page: one large photograph → four kinds of work → photograph wall → white house model (the only 3D) → how to order → inquiry. The 3D Gate Studio lives in its own repository, `monte-kov-studio`; don't bring it back here.
+Page: a scroll-through 3D gate entrance (the one the first website had) → four kinds of work → photograph wall → white house model → how to order → inquiry. The 3D Gate Studio lives in its own repository, `monte-kov-studio`; don't bring it back here.
 
 ## Design
 - A light, clean gallery for black iron: warm paper, ink and one ember accent. Professional and calm; the firm's photographs stay the proof.
-- Photographs lead. 3D stays a small part, lower down, and nothing in it is pressed or clicked (the owner asked for this): the model can only be turned.
+- 3D is the gate entrance and, lower down, the house model; photographs carry the rest. Nothing in 3D is pressed, clicked or follows the mouse (the owner asked for this): scrolling moves the entrance, the model can only be turned.
 - Colour and type tokens are in `app/styles/base.css`. Cormorant Garamond headlines, Manrope body, self-hosted.
 - Must hold at 390, 768 and 1440 px without sideways scroll, by keyboard and with reduced motion. Content never depends on animation.
-- The 3D house is an illustration, labelled as such; never present it as the firm's work.
+- The entrance and the house are illustrations, labelled as such; never present them as the firm's work.
 - Keep it smooth: animate `transform` and `opacity` only, avoid animated filters and backdrop blur, and build GPU resources (`prepare`) before a scene is first shown.
 
 ## No invented facts
@@ -19,9 +19,10 @@ Page: one large photograph → four kinds of work → photograph wall → white 
 
 ## Where things live
 - `app/page.tsx` section order · `app/layout.tsx` title and search data · `app/styles/` one file per area
-- `components/`: `Loader` (loading screen), `Header`, `Hero`, `Services` (four kinds of work), `Gallery`, `Yard` (house model), `Order`, `Viewer`, `Inquiry` (also joins the sections), `Footer`, `Brand`, `Motion`
+- `components/`: `Loader` (loading screen), `Header`, `Entrance`, `Services` (four kinds of work), `Gallery`, `Yard` (house model), `Order`, `Viewer`, `Inquiry` (also joins the sections), `Footer`, `Brand`, `Motion`
+- `lib/entrance/` gate entrance: `entrance` (camera and timing), `forge`, `masonry`, `kit`, `use-entrance`; stills and textures in `public/showroom/`
 - `lib/yard/` house model: `house`, `ironwork`, `iron` shapes, render `kit`, `scene` · `lib/use-scene.ts` scene loop · `lib/motion.ts` scrolling and view-transition morphs
-- `lib/works.ts` gallery list · `lib/company.ts` contacts · `public/work/` gallery images · `public/hero/` large images (the first opens the page)
+- `lib/works.ts` gallery list · `lib/company.ts` contacts · `public/work/` gallery images · `public/showroom/` entrance stills and textures 
 
 ## Working rules
 - After code changes: `npm run typecheck` and `npm run lint`. Before a commit: `npm run build`.

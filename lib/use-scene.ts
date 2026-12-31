@@ -89,6 +89,7 @@ export function useScene({
       }
       frames = -60;
       scene = next;
+      node!.toggleAttribute("data-ready", true);
     }
 
     const begin = () => void start().catch(() => node.toggleAttribute("data-static", true));
@@ -120,6 +121,7 @@ export function useScene({
       scene?.canvas.remove();
       scene?.dispose();
       node.toggleAttribute("data-static", false);
+      node.toggleAttribute("data-ready", false);
     };
   }, [section, host, create, ahead]);
 }

@@ -1,6 +1,6 @@
 import { Footer } from "../components/Footer";
 import { Header } from "../components/Header";
-import { Hero } from "../components/Hero";
+import { Entrance } from "../components/Entrance";
 import { Loader } from "../components/Loader";
 import { WorkAndInquiry } from "../components/Inquiry";
 import { Motion } from "../components/Motion";
@@ -14,7 +14,7 @@ export default function Home() {
       </a>
       <Header />
       <main id="sadrzaj" tabIndex={-1}>
-        <Hero />
+        <Entrance />
         <WorkAndInquiry />
       </main>
       <Footer />

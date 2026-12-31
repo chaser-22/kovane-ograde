@@ -1,4 +1,4 @@
-/* The loading screen: the badge on a dark ground, which fades away to the photograph. */
+/* The loading screen: the badge on a dark ground, which fades away to the entrance. */
 .loader {
   position: fixed;
   inset: 0;
@@ -58,7 +58,7 @@
 
 /* The opening waits behind the screen, so its entrance is seen from the start. */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  :root:has(.loader:not([data-done])) :is(.hero-photo, .hero-copy > *, .hero h1 .line > *) {
+  :root:has(.loader:not([data-done])) .entrance h1 .line > * {
     animation-play-state: paused;
   }
 }

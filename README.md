@@ -1,6 +1,6 @@
 # Monte Kov
 
-The website of Monte Kov, Danilovgrad (fences, gates and wrought-iron furniture), in Montenegrin: a portfolio of the firm's work that opens on a large photograph, shows the four kinds of work and a wall of photographs, keeps one 3D model house and ends with an inquiry the visitor sends by e-mail or copies. The 3D Gate Studio is a separate project, `monte-kov-studio`.
+The website of Monte Kov, Danilovgrad (fences, gates and wrought-iron furniture), in Montenegrin: a portfolio of the firm's work that opens by scrolling through a 3D gate, shows the four kinds of work and a wall of photographs, keeps a 3D model house and ends with an inquiry the visitor sends by e-mail or copies. The 3D Gate Studio is a separate project, `monte-kov-studio`.
 
 ## Develop locally
 
@@ -20,15 +20,17 @@ Open http://localhost:3000. Checks: `npm run typecheck`, `npm run lint`, `npm ru
 
 The list's order is the gallery's order; the first 12 show before "Prikažite još". Category cover photos are set in the same file.
 
-## The opening and the four kinds of work
+## The opening
 
-A loading screen with the badge (`components/Loader.tsx`) stays until the opening photograph and fonts are in (about a second, four at most), then the headline rises line by line. It is skipped for reduced motion and without JavaScript.
+A loading screen with the badge (`components/Loader.tsx`) stays until the entrance is ready (about a second, four at most), then the headline rises line by line. Scrolling swings the gate open and walks through it to the house (`components/Entrance.tsx`, camera and timing in `lib/entrance/entrance.ts`). Reduced motion and browsers without WebGL get a still picture of the same view; the stills in `public/showroom/` match the first 3D frame.
 
-The first screen is `public/hero/terasa.webp` with the headline (`components/Hero.tsx`). Below it, `components/Services.tsx` shows each kind of work large; the pictures and words come from `categories` in `lib/works.ts`.
+## The four kinds of work
+
+`components/Services.tsx` shows each kind of work large; the pictures and words come from `categories` in `lib/works.ts`.
 
 ## The house model
 
-The only 3D: a white model house carries a gate, fences, a balcony, stairs and terrace furniture (`lib/yard/`). Choosing a kind of work moves the camera to it and colours it; visitors can also turn the model. Camera positions are the `poses` in `lib/yard/scene.ts`. There are no model or texture downloads.
+A white model house carries a gate, fences, a balcony, stairs and terrace furniture (`lib/yard/`). Choosing a kind of work moves the camera to it and colours it; visitors can also turn the model. Camera positions are the `poses` in `lib/yard/scene.ts`. There are no model or texture downloads.
 
 ## Other edits
 

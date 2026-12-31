@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./styles/base.css";
 import "./styles/loader.css";
 import "./styles/chrome.css";
-import "./styles/hero.css";
+import "./styles/entrance.css";
 import "./styles/services.css";
 import "./styles/gallery.css";
 import "./styles/yard.css";

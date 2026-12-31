@@ -28,8 +28,9 @@ export function Yard({ onPick }: { onPick: (category: Category) => void }) {
     return (scene.current = next);
   }, [reduced]);
 
-  // Built once the page has settled, long before anyone reaches it.
-  useScene({ section, host, create, ahead: 4500 });
+  // Built behind the loading screen: setting it up later would stall a scroll
+  // through the gate.
+  useScene({ section, host, create, ahead: 0 });
 
   function show(next: View) {
     chosen.current = next;

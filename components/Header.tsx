@@ -14,9 +14,12 @@ export function Header() {
     const node = header.current;
     if (!node) return;
     let last = window.scrollY;
+    const entrance = document.querySelector(".entrance");
     function update() {
       const y = window.scrollY;
-      node!.dataset.scrolled = String(y > 24);
+      // No paper bar while the opening is still behind the header.
+      const over = !!entrance && entrance.getBoundingClientRect().bottom > node!.offsetHeight;
+      node!.dataset.scrolled = String(y > 24 && !over);
       // Hide while reading downwards, return on the way back up.
       if (Math.abs(y - last) > 8) {
         node!.dataset.hidden = String(y > last && y > window.innerHeight * 0.8);
