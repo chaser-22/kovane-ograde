@@ -1,6 +1,6 @@
-// The tour: a white model of a house with every kind of ironwork on it. The
-// camera moves to the chosen kind, which takes on the ember colour, and the
-// visitor can turn the model.
+// The tour: a white model of a house with every kind of ironwork on it. Scrolling
+// carries the camera from one kind to the next, and the one it is at takes on
+// the ember colour.
 import * as T from "three";
 import { createRenderer, daylight, disposeMeshes, releaseRenderer, studioEnvironment } from "./kit";
 import type { LiveScene } from "../use-scene";
@@ -10,7 +10,7 @@ import { benchFrame, bracket, fence, gateLeaf, lampPost, stairRail, terraceSet, 
 
 export type View = Category | "pregled";
 
-const { clamp } = T.MathUtils;
+const { clamp, lerp, smootherstep } = T.MathUtils;
 
 type Pose = { at: [number, number, number]; far: number; turn: number; lift: number };
 
@@ -22,6 +22,7 @@ const poses: Record<View, Pose> = {
   stepenista: { at: [3.6, 1.2, 0.3], far: 7, turn: 0.46, lift: 0.34 },
   namjestaj: { at: [-3.7, 0.6, 1.9], far: 6.2, turn: -0.3, lift: 0.56 },
 };
+const order: View[] = ["pregled", "kapije", "ograde", "stepenista", "namjestaj"];
 
 const black = new T.Color("#222326");
 const ember = new T.Color("#c2501a");
@@ -36,19 +37,17 @@ export class YardScene implements LiveScene {
   private iron = {} as Record<Category, T.MeshStandardMaterial>;
   private leaves: T.Object3D[] = [];
 
-  private view: View = "pregled";
+  private station = 0;
   private target = new T.Vector3(...poses.pregled.at);
   private far = poses.pregled.far + 5;
   private turn = poses.pregled.turn - 0.8;
   private lift = poses.pregled.lift + 0.25;
-  private offTurn = 0;
-  private offLift = 0;
-  private speed = 0;
-  private held = false;
   private open = 0;
   private aspect = 1;
   private state = "";
   private goal = new T.Vector3();
+  private next = new T.Vector3();
+  private colour = new T.Color();
 
   constructor(private still: boolean) {
     this.scene.environment = this.environment.texture;
@@ -173,31 +172,9 @@ export class YardScene implements LiveScene {
     }
   }
 
-  setView(view: View) {
-    this.view = view;
-    this.offTurn = this.offLift = this.speed = 0;
-  }
-
-  grab() {
-    this.held = true;
-    this.speed = 0;
-  }
-
-  /** The model turns with the hand: `dx` and `dy` in pixels. */
-  drag(dx: number, dy: number, dt: number) {
-    this.offTurn -= dx * 0.006;
-    this.offLift += dy * 0.004;
-    this.speed = clamp((-dx * 0.006) / Math.max(dt, 0.008), -3, 3);
-  }
-
-  release(still = false) {
-    this.held = false;
-    if (still) this.speed = 0;
-  }
-
-  nudge(turn: number, lift: number) {
-    this.offTurn += turn;
-    this.offLift += lift;
+  /** Where the tour has reached: 0 is the whole house, and each whole number after it a kind of work. */
+  setStation(station: number) {
+    this.station = clamp(station, 0, order.length - 1);
   }
 
   async prepare(width: number, height: number) {
@@ -216,33 +193,35 @@ export class YardScene implements LiveScene {
   }
 
   render(dt: number) {
-    const pose = poses[this.view];
     const ease = (rate: number) => (this.still ? 1 : 1 - Math.exp(-dt * rate));
+    const s = this.station;
+    const i = Math.min(Math.floor(s), order.length - 2);
+    // The camera rests at each stop and travels between them.
+    const f = smootherstep(s - i, 0.16, 0.84);
+    const from = poses[order[i]],
+      to = poses[order[i + 1]];
+    this.goal.set(...from.at).lerp(this.next.set(...to.at), f);
+    // A slow swing keeps it alive while resting; a small step back eases each journey.
+    const turn = lerp(from.turn, to.turn, f) + Math.sin(s * Math.PI * 2) * 0.07;
+    const lift = lerp(from.lift, to.lift, f);
+    const far = lerp(from.far, to.far, f) + Math.sin(f * Math.PI) * 1.8;
 
-    // A flick keeps the model turning for a moment.
-    if (!this.held && !this.still) {
-      this.offTurn += this.speed * dt;
-      this.speed *= Math.exp(-dt * 3.2);
-    }
-    this.offTurn = clamp(this.offTurn, -1.35 - pose.turn, 1.35 - pose.turn);
-    this.offLift = clamp(this.offLift, 0.06 - pose.lift, 0.95 - pose.lift);
+    this.target.lerp(this.goal, ease(6));
+    this.turn += (turn - this.turn) * ease(5);
+    this.lift += (lift - this.lift) * ease(5);
+    this.far += (far - this.far) * ease(5);
 
-    // Dragging follows the hand closely; moves between parts are slower.
-    const follow = ease(this.held || Math.abs(this.speed) > 0.05 ? 14 : 2.8);
-    this.goal.set(...pose.at);
-    this.target.lerp(this.goal, ease(2.8));
-    this.turn += (pose.turn + this.offTurn - this.turn) * follow;
-    this.lift += (pose.lift + this.offLift - this.lift) * follow;
-    this.far += (pose.far - this.far) * ease(2.8);
+    /** How much of the camera's attention a stop has, 0 to 1. */
+    const near = (view: View) => clamp(1.5 - Math.abs(s - order.indexOf(view)) * 2, 0, 1);
 
     const before = this.open;
-    this.open += ((this.view === "kapije" ? 0.34 : 0.02) - this.open) * ease(1.8);
-    this.leaves.forEach((leaf, i) => (leaf.rotation.y = (i ? -1 : 1) * this.open * 1.45));
+    this.open += (0.02 + near("kapije") * 0.32 - this.open) * ease(4);
+    this.leaves.forEach((leaf, leafIndex) => (leaf.rotation.y = (leafIndex ? -1 : 1) * this.open * 1.45));
 
     let tint = 0;
     for (const [id, iron] of Object.entries(this.iron)) {
-      const goal = id === this.view ? ember : black;
-      iron.color.lerp(goal, ease(4));
+      this.colour.copy(black).lerp(ember, near(id as Category));
+      iron.color.lerp(this.colour, ease(6));
       tint += iron.color.r;
     }
 

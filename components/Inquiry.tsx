@@ -168,7 +168,7 @@ export function WorkAndInquiry() {
     <>
       <Services onPick={pick} onQuote={quote} />
       <Gallery filter={filter} onFilter={setFilter} onQuote={quote} />
-      <Yard onPick={pick} />
+      <Yard />
       <Order />
       <Inquiry selection={selection} heading={heading} />
     </>

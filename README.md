@@ -1,6 +1,6 @@
 # Monte Kov
 
-The website of Monte Kov, Danilovgrad (fences, gates and wrought-iron furniture), in Montenegrin: a portfolio of the firm's work that opens by scrolling through a 3D gate, shows the four kinds of work and a wall of photographs, keeps a 3D model house and ends with an inquiry the visitor sends by e-mail or copies. The 3D Gate Studio is a separate project, `monte-kov-studio`.
+The website of Monte Kov, Danilovgrad (fences, gates and wrought-iron furniture), in Montenegrin: a portfolio of the firm's work that opens by scrolling through a 3D gate, shows the four kinds of work, a 3D swipe gallery and a house tour and ends with an inquiry the visitor sends by e-mail or copies. The 3D Gate Studio is a separate project, `monte-kov-studio`.
 
 ## Develop locally
 
@@ -28,9 +28,13 @@ A loading screen with the badge (`components/Loader.tsx`) stays until the entran
 
 `components/Services.tsx` shows each kind of work large; the pictures and words come from `categories` in `lib/works.ts`.
 
-## The house model
+## The gallery
 
-A white model house carries a gate, fences, a balcony, stairs and terrace furniture (`lib/yard/`). Choosing a kind of work moves the camera to it and colours it; visitors can also turn the model. Camera positions are the `poses` in `lib/yard/scene.ts`. There are no model or texture downloads.
+The photographs turn as a ring in depth (`components/Flow.tsx`): swipe, drag, the arrows or the keyboard bring the next one to the front, and tapping it opens it full screen. "Sve fotografije odjednom" lays them all out as a grid instead.
+
+## The house tour
+
+A white model house carries a gate, fences, a balcony, stairs and terrace furniture (`lib/yard/`). Scrolling carries the camera from one kind of work to the next and colours it; there is nothing to click. The stops are the `poses` in `lib/yard/scene.ts`. Reduced motion shows the whole house standing still with every kind listed. There are no model or texture downloads.
 
 ## Other edits
 

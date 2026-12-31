@@ -1,11 +1,11 @@
 # Monte Kov — agent instructions
 
 Website of Monte Kov, Danilovgrad (fences, gates, wrought-iron furniture): a portfolio of the firm's real work. Copy is Montenegrin Latin with correct č ć š ž đ. Next.js App Router, TypeScript, plain CSS, GSAP, Lenis, Three.js. No backend.
-Page: a scroll-through 3D gate entrance (the one the first website had) → four kinds of work → photograph wall → white house model → how to order → inquiry. The 3D Gate Studio lives in its own repository, `monte-kov-studio`; don't bring it back here.
+Page: a scroll-through 3D gate entrance (the one the first website had) → four kinds of work → 3D swipe gallery (all photos at once on request) → white house model toured by scrolling → how to order → inquiry. The 3D Gate Studio lives in its own repository, `monte-kov-studio`; don't bring it back here.
 
 ## Design
 - A light, clean gallery for black iron: warm paper, ink and one ember accent. Professional and calm; the firm's photographs stay the proof.
-- 3D is the gate entrance and, lower down, the house model; photographs carry the rest. Nothing in 3D is pressed, clicked or follows the mouse (the owner asked for this): scrolling moves the entrance, the model can only be turned.
+- 3D is the gate entrance and, lower down, the house model; photographs carry the rest. Nothing in 3D is pressed, clicked or follows the mouse (the owner asked for this): scrolling moves the entrance and the house tour; the house has nothing to click. The gallery ring is swiped, dragged or stepped with arrows.
 - Colour and type tokens are in `app/styles/base.css`. Cormorant Garamond headlines, Manrope body, self-hosted.
 - Must hold at 390, 768 and 1440 px without sideways scroll, by keyboard and with reduced motion. Content never depends on animation.
 - The entrance and the house are illustrations, labelled as such; never present them as the firm's work.
@@ -19,7 +19,7 @@ Page: a scroll-through 3D gate entrance (the one the first website had) → four
 
 ## Where things live
 - `app/page.tsx` section order · `app/layout.tsx` title and search data · `app/styles/` one file per area
-- `components/`: `Loader` (loading screen), `Header`, `Entrance`, `Services` (four kinds of work), `Gallery`, `Yard` (house model), `Order`, `Viewer`, `Inquiry` (also joins the sections), `Footer`, `Brand`, `Motion`
+- `components/`: `Loader` (loading screen), `Header`, `Entrance`, `Services` (four kinds of work), `Gallery` and `Flow` (the ring), `Yard` (house tour), `Order`, `Viewer`, `Inquiry` (also joins the sections), `Footer`, `Brand`, `Motion`
 - `lib/entrance/` gate entrance: `entrance` (camera and timing), `forge`, `masonry`, `kit`, `use-entrance`; stills and textures in `public/showroom/`
 - `lib/yard/` house model: `house`, `ironwork`, `iron` shapes, render `kit`, `scene` · `lib/use-scene.ts` scene loop · `lib/motion.ts` scrolling and view-transition morphs
 - `lib/works.ts` gallery list · `lib/company.ts` contacts · `public/work/` gallery images · `public/showroom/` entrance stills and textures 

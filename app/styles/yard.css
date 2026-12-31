@@ -1,22 +1,32 @@
-/* The one piece of 3D: a model that shows where each kind of work belongs. */
+/* A model house that scrolling walks round, one kind of work at a time. */
 .yard {
-  padding-block: clamp(6.5rem, 7vw, 7.5rem) clamp(4.5rem, 6vw, 6.5rem);
+  --p: 0;
+  height: 440svh;
   background: var(--stone);
+}
+.yard-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  min-height: 600px;
+  padding-block: var(--head) clamp(1.5rem, 4svh, 3rem);
 }
 .yard-grid {
   display: grid;
-  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
-  grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 0.66fr) minmax(0, 1.34fr);
+  grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas:
     "head model"
     "panel model";
-  column-gap: clamp(2rem, 5vw, 5rem);
+  column-gap: clamp(2rem, 4vw, 4rem);
+  height: 100%;
 }
 .yard-head {
   grid-area: head;
+  padding-top: clamp(1rem, 6svh, 4rem);
 }
 .yard h2 {
-  font-size: clamp(2.6rem, min(4.2vw, 7.4svh), 4.4rem);
+  font-size: clamp(2.2rem, min(3.6vw, 6.4svh), 3.8rem);
 }
 .yard .eyebrow {
   margin-bottom: 0.8rem;
@@ -29,28 +39,16 @@
   grid-area: model;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
-  align-self: stretch;
-  min-height: clamp(520px, 76svh, 720px);
-}
-.yard-canvas {
-  position: relative;
-  cursor: grab;
-  touch-action: pan-y;
-  border-radius: 4px;
-  background: radial-gradient(closest-side, var(--white), var(--stone));
+  min-height: 0;
 }
 /* The model fades out at the edges of its frame instead of being cut off. */
 .yard-canvas {
+  position: relative;
+  background: radial-gradient(closest-side, var(--white), var(--stone));
   mask-image:
     linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent),
     linear-gradient(transparent, #000 7%, #000 93%, transparent);
   mask-composite: intersect;
-}
-.yard-canvas:focus-visible {
-  mask-image: none;
-}
-.yard-canvas:active {
-  cursor: grabbing;
 }
 .yard-canvas canvas {
   position: absolute;
@@ -60,7 +58,7 @@
   animation: appear 0.9s ease both;
 }
 .yard-model figcaption {
-  padding-top: 0.8rem;
+  padding-top: 0.6rem;
   font-size: 0.64rem;
   font-weight: 800;
   letter-spacing: 0.2em;
@@ -68,128 +66,146 @@
   text-transform: uppercase;
   color: var(--ink-soft);
 }
-
 .yard-panel {
   grid-area: panel;
-  align-self: start;
-  margin-top: clamp(1.4rem, 3svh, 2.4rem);
+  align-self: center;
 }
-.yard-tabs {
+/* The stops share one place; the one the camera is at shows. */
+.yard-stops {
   display: grid;
-  border-top: 1px solid var(--line);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.yard-tabs button {
-  position: relative;
-  display: flex;
-  align-items: baseline;
-  gap: 1.2rem;
-  padding: clamp(0.4rem, 1.1svh, 0.75rem) 0;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  background: none;
-  font-family: var(--serif);
-  font-size: clamp(1.35rem, 1.8vw, 1.7rem);
-  line-height: 1.2;
-  text-align: left;
-  color: var(--ink-soft);
-  transition:
-    color 0.35s,
-    padding 0.45s var(--ease);
-}
-.yard-tabs button::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 -1px;
-  height: 2px;
-  background: var(--ember);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.6s var(--ease);
-}
-.yard-tabs button:hover {
-  color: var(--ink);
-}
-.yard-tabs button[aria-pressed="true"] {
-  padding-left: 0.6rem;
-  color: var(--ink);
-}
-.yard-tabs button[aria-pressed="true"]::after {
-  transform: none;
-}
-.yard-tabs small {
-  font-family: var(--sans);
-  font-size: 0.62rem;
-  font-weight: 800;
-  color: var(--ember);
-}
-.yard-card {
+.yard-stops li {
+  grid-area: 1 / 1;
   display: grid;
   align-content: start;
-  gap: 0.9rem;
-  min-height: 150px;
-  padding-top: 1.2rem;
+  gap: 0.7rem;
+  opacity: 0;
+  translate: 0 18px;
+  transition:
+    opacity 0.45s ease,
+    translate 0.6s var(--ease);
 }
-.yard-card > * {
-  animation: rise 0.7s var(--ease) both;
+.yard-stops li[data-on] {
+  opacity: 1;
+  translate: none;
 }
-.yard-card > :nth-child(2) {
-  animation-delay: 0.08s;
+.yard-stops small {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  color: var(--ember);
 }
-.yard-card p {
-  max-width: 40ch;
+.yard-stops h3 {
+  font-size: clamp(2rem, min(3.4vw, 6svh), 3.4rem);
+}
+.yard-stops p {
+  max-width: 34ch;
   color: var(--ink-soft);
 }
-/* Without WebGL there is no model to show. */
-.yard[data-static] .yard-model {
+.yard-progress {
+  height: 2px;
+  max-width: 260px;
+  margin-top: 1.6rem;
+  overflow: hidden;
+  background: var(--line);
+}
+.yard-progress i {
+  display: block;
+  height: 100%;
+  background: var(--ember);
+  transform: scaleX(var(--p));
+  transform-origin: left;
+}
+
+/* Without WebGL, or with reduced motion, nothing is pinned and every stop is listed. */
+.yard[data-static] {
+  height: auto;
+}
+.yard[data-static] .yard-stage {
+  position: relative;
+  height: auto;
+  padding-block: clamp(5rem, 9vw, 8rem);
+}
+.yard[data-static] .yard-model,
+.yard[data-static] .yard-progress {
   display: none;
 }
 .yard[data-static] .yard-grid {
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: none;
   grid-template-areas:
     "head"
     "panel";
+  row-gap: 2.5rem;
+}
+.yard[data-static] .yard-stops {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 2rem;
+}
+.yard[data-static] .yard-stops li {
+  grid-area: auto;
+  opacity: 1;
+  translate: none;
 }
 
 @media (max-width: 900px) {
-  .yard-grid,
-  .yard[data-static] .yard-grid {
+  .yard-grid {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
+    grid-template-rows: auto minmax(0, 1fr) auto;
     grid-template-areas:
       "head"
       "model"
       "panel";
   }
+  .yard-head {
+    padding-top: 0.5rem;
+  }
   .yard-model {
-    min-height: 0;
-    height: min(62svh, 560px);
-    margin-top: 1.5rem;
+    margin-block: 0.8rem 1rem;
   }
-  .yard-panel {
-    margin-top: 1.2rem;
+  .yard-stops p {
+    max-width: 46ch;
   }
-  .yard-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    border: 0;
+  .yard-progress {
+    margin-top: 1rem;
   }
-  .yard-tabs button {
-    align-items: center;
-    min-height: 44px;
-    padding: 0 1rem;
-    border: 1px solid var(--line);
-    border-radius: 99px;
-    font: 800 0.74rem var(--sans);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yard {
+    height: auto;
   }
-  .yard-tabs button[aria-pressed="true"] {
-    padding-left: 1rem;
-    border-color: var(--ink);
-    background: var(--ink);
-    color: var(--paper);
+  .yard-stage {
+    position: relative;
+    height: auto;
+    padding-block: clamp(5rem, 9vw, 8rem);
   }
-  .yard-tabs button::after,
-  .yard-tabs small {
+  .yard-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas:
+      "head"
+      "model"
+      "panel";
+    row-gap: 2rem;
+  }
+  .yard-model {
+    height: min(70svh, 560px);
+  }
+  .yard-stops {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 2rem;
+  }
+  .yard-stops li {
+    grid-area: auto;
+    opacity: 1;
+    translate: none;
+    transition: none;
+  }
+  .yard-progress {
     display: none;
   }
 }
